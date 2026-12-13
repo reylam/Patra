@@ -49,6 +49,7 @@ from config import (  # noqa: E402
     parse_exclude_cities,
     parse_target_classes,
 )
+from gemini_labeler import IGNORED_CLASS_IDS  # noqa: E402
 from monitor_cctv import grab_hls_frame, slugify  # noqa: E402
 from quality_filter import assess_frame_quality  # noqa: E402
 from verify_onnx import letterbox, nms, onnx_input_hw  # noqa: E402
@@ -93,8 +94,9 @@ def decode_multiclass_onnx(
     pad_top: int,
     conf_thresh: float = 0.35,
     iou_nms: float = 0.45,
+    ignore_class_ids: set[int] | frozenset[int] = IGNORED_CLASS_IDS,
 ) -> list[dict[str, Any]]:
-    """Decode output YOLO ONNX ([1, 4+nc, N] raw atau [1, N, 6] end2end) untuk semua kelas 0..nc-1."""
+    """Decode output YOLO ONNX ([1, 4+nc, N] raw atau [1, N, 6] end2end) untuk semua kelas aktif."""
     arr = np.squeeze(raw_out, axis=0)
     dets: list[dict[str, Any]] = []
 
@@ -102,7 +104,7 @@ def decode_multiclass_onnx(
         mask = arr[:, 4] >= conf_thresh
         for row in arr[mask]:
             cid = int(round(float(row[5])))
-            if cid < 0 or cid >= len(YOLO_CLASS_NAMES):
+            if cid < 0 or cid >= len(YOLO_CLASS_NAMES) or cid in ignore_class_ids:
                 continue
             x1 = max(0.0, min(float(orig_w), (float(row[0]) - pad_left) / scale))
             y1 = max(0.0, min(float(orig_h), (float(row[1]) - pad_top) / scale))
@@ -140,7 +142,7 @@ def decode_multiclass_onnx(
     boxes = np.stack([x1, y1, x2, y2], axis=1)
 
     for cid in sorted(set(int(c) for c in cand_cls)):
-        if cid < 0 or cid >= len(YOLO_CLASS_NAMES):
+        if cid < 0 or cid >= len(YOLO_CLASS_NAMES) or cid in ignore_class_ids:
             continue
         idx = np.where(cand_cls == cid)[0]
         kept = nms(boxes[idx], cand_scores[idx], iou_thresh=iou_nms)

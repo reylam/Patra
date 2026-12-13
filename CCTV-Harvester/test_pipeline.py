@@ -423,18 +423,45 @@ class TestCctvHarvester(unittest.TestCase):
     def test_screenshot_brutal_decode_and_save(self) -> None:
         from screenshot_brutal import decode_multiclass_onnx, ensure_brutal_dirs, save_sample
 
-        # Simulasi output raw [1, 11, 3] (4 bbox + 7 kelas): 1 Gerobak (cls 0), 1 becak (cls 6), 1 noise low-conf
-        raw = np.zeros((1, 11, 3), dtype=np.float32)
+        # Simulasi output raw [1, 11, 4] (4 bbox + 7 kelas):
+        # 1 Gerobak (cls 0), 1 becak (cls 6), 1 motorcycle_rider (cls 3 - harus dibuang), 1 noise low-conf
+        raw = np.zeros((1, 11, 4), dtype=np.float32)
         raw[0, 0:4, 0] = [480.0, 272.0, 120.0, 100.0]
         raw[0, 4 + 0, 0] = 0.82
         raw[0, 0:4, 1] = [200.0, 200.0, 80.0, 90.0]
         raw[0, 4 + 6, 1] = 0.65
         raw[0, 0:4, 2] = [100.0, 100.0, 50.0, 50.0]
         raw[0, 4 + 0, 2] = 0.12
+        raw[0, 0:4, 3] = [320.0, 300.0, 70.0, 90.0]
+        raw[0, 4 + 3, 3] = 0.91
 
         dets = decode_multiclass_onnx(raw, orig_w=960, orig_h=544, scale=1.0, pad_left=0, pad_top=0, conf_thresh=0.35)
         self.assertEqual([d["class_id"] for d in dets], [0, 6])
         self.assertAlmostEqual(dets[0]["cx"], 0.5, places=4)
+
+        # Edge case 1: format end2end [1, N, 6] harus membuang cls 3 (motor), cls invalid (99), dan box gepeng
+        e2e = np.array(
+            [
+                [
+                    [100.0, 100.0, 200.0, 220.0, 0.88, 0.0],
+                    [250.0, 150.0, 340.0, 260.0, 0.94, 3.0],
+                    [300.0, 200.0, 400.0, 300.0, 0.90, 99.0],
+                    [400.0, 200.0, 400.5, 250.0, 0.85, 6.0],
+                ]
+            ],
+            dtype=np.float32,
+        )
+        e2e_dets = decode_multiclass_onnx(e2e, orig_w=960, orig_h=544, scale=1.0, pad_left=0, pad_top=0, conf_thresh=0.35)
+        self.assertEqual([d["class_id"] for d in e2e_dets], [0])
+
+        # Edge case 2: frame hanya berisi motorcycle_rider (cls 3) -> harus menghasilkan list kosong
+        motor_only = np.zeros((1, 11, 1), dtype=np.float32)
+        motor_only[0, 0:4, 0] = [400.0, 300.0, 80.0, 110.0]
+        motor_only[0, 4 + 3, 0] = 0.95
+        self.assertEqual(
+            decode_multiclass_onnx(motor_only, orig_w=960, orig_h=544, scale=1.0, pad_left=0, pad_top=0, conf_thresh=0.35),
+            [],
+        )
 
         with tempfile.TemporaryDirectory() as tmp:
             paths = ensure_brutal_dirs(Path(tmp))
