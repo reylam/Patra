@@ -12,6 +12,7 @@ import {
   SEED_REGIONS,
   SEED_RELOCATION_SITES,
   KALIMANTAN_RELOCATION_SITES,
+  CCTV_EXPANSION_RELOCATION_SITES,
   SEED_REPORTS,
   SEED_USERS,
   SEED_ZONES,
@@ -680,6 +681,7 @@ async function main() {
     ...SEED_RELOCATION_SITES,
     ...EXTRA_PUBLIC_RELOCATION_SITES,
     ...KALIMANTAN_RELOCATION_SITES,
+    ...CCTV_EXPANSION_RELOCATION_SITES,
   ];
   const siteByKey = new Map<string, string>();
   for (const s of allRelocationSites) {

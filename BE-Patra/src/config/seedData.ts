@@ -965,6 +965,107 @@ export const KALIMANTAN_RELOCATION_SITES: SeedRelocationSiteDef[] = [
   },
 ];
 
+// Lokasi binaan (zona hijau) untuk 6 kota CCTV tambahan (Pematangsiantar, Bukittinggi, Bekasi,
+// Banyumas, Serang, Bima). Setiap lokasi berasal dari berita relokasi PKL / situs Pemda 2024-2026
+// dan koordinatnya dicek ke geocoder OpenStreetMap. Kapasitas memakai angka dari sumber bila ada.
+export const CCTV_EXPANSION_RELOCATION_SITES: SeedRelocationSiteDef[] = [
+  {
+    // Rencana Pemko (Agustus 2026): 104 m, 50 lapak tenda 2x2,5 m, listrik & air bersih
+    regionCode: 'pematangsiantar',
+    name: 'Lokasi Binaan PKL Jl. Perintis Kemerdekaan (Lapangan Adam Malik)',
+    address:
+      'Jl. Perintis Kemerdekaan, samping Lapangan H. Adam Malik, Siantar Barat, Kota Pematangsiantar',
+    lat: 2.95593,
+    lng: 99.05981,
+    tradeCategories: ['Kuliner', 'Minuman', 'Jajanan'],
+    facilities: ['Listrik', 'Air Bersih', 'Tenda Lapak'],
+    maxCapacity: 50,
+    occupiedCapacity: 0,
+  },
+  {
+    // Relokasi PKL Jam Gadang (Mei 2026): ~200 PKL, 95 pindah tahap awal ke lantai I, sewa gratis
+    regionCode: 'bukittinggi',
+    name: 'Pasa Ateh Lantai I (Relokasi PKL Jam Gadang)',
+    address: 'Gedung Pasa Ateh, Benteng Pasa Ateh, Kecamatan Guguk Panjang, Kota Bukittinggi',
+    lat: -0.30429,
+    lng: 100.37056,
+    tradeCategories: ['Kuliner', 'Cinderamata', 'Fashion'],
+    facilities: ['Area Teduh', 'Toilet', 'Listrik'],
+    maxCapacity: 200,
+    occupiedCapacity: 95,
+  },
+  {
+    regionCode: 'bukittinggi',
+    name: 'Stasiun Lambuang (Pusat Kuliner Eks Stasiun)',
+    address: 'Jl. Syech Arrasuli, Aur Tajungkang Tengah Sawah, Kota Bukittinggi',
+    lat: -0.30949,
+    lng: 100.37373,
+    tradeCategories: ['Kuliner', 'Minuman'],
+    facilities: ['Area Teduh', 'Parkir', 'Toilet'],
+    maxCapacity: 30,
+    occupiedCapacity: 10,
+  },
+  {
+    // Relokasi PKL Jl. Ir. H. Juanda (2026): 216 dari 300 PKL di Rooftop Blok I, 70 lampu tambahan
+    regionCode: 'bekasi',
+    name: 'Rooftop Pasar Baru Bekasi Blok I (Relokasi PKL Juanda)',
+    address: 'Pasar Baru Bekasi, Jl. Ir. H. Juanda, Margahayu, Bekasi Timur, Kota Bekasi',
+    lat: -6.24884,
+    lng: 107.01327,
+    tradeCategories: ['Kuliner', 'Sayur & Bahan Pokok', 'Fashion'],
+    facilities: ['Listrik', 'Lampu Penerangan', 'Keamanan'],
+    maxCapacity: 300,
+    occupiedCapacity: 216,
+  },
+  {
+    regionCode: 'bekasi',
+    name: 'Kawasan Wisata Kuliner GOR Patriot Candrabhaga',
+    address: 'Kawasan GOR Patriot Candrabhaga, Jl. Jend. Ahmad Yani, Margajaya, Bekasi Selatan, Kota Bekasi',
+    lat: -6.23849,
+    lng: 106.99188,
+    tradeCategories: ['Kuliner', 'Minuman', 'Jajanan'],
+    facilities: ['Parkir', 'Area Teduh'],
+    maxCapacity: 30,
+    occupiedCapacity: 10,
+  },
+  {
+    // Relokasi 20 PKL eks Moro Purwokerto (2026) ke sentra kuliner Pasar Situmpur
+    regionCode: 'banyumas',
+    name: 'Sentra Kuliner Pasar Situmpur',
+    address: 'Pasar Situmpur, Jl. Pramuka, Mangunjaya, Purwokerto Timur, Kabupaten Banyumas',
+    lat: -7.42909,
+    lng: 109.24428,
+    tradeCategories: ['Kuliner', 'Minuman'],
+    facilities: ['Listrik', 'Area Teduh'],
+    maxCapacity: 20,
+    occupiedCapacity: 20,
+  },
+  {
+    // Relokasi 254 PKL ke dalam kompleks stadion (samping GGR), Desember 2024 (sementara)
+    regionCode: 'serang',
+    name: 'Kawasan PKL Stadion Maulana Yusuf (Samping GGR)',
+    address: 'Kompleks Stadion Maulana Yusuf, Sumurpecung, Kecamatan Serang, Kota Serang',
+    lat: -6.11853,
+    lng: 106.17559,
+    tradeCategories: ['Kuliner', 'Minuman', 'Jajanan'],
+    facilities: ['Parkir', 'Area Teduh'],
+    maxCapacity: 254,
+    occupiedCapacity: 254,
+  },
+  {
+    // Penataan Lapangan Serasuba (September 2025): 94 PKL ditata ke depan Museum Asi Mbojo
+    regionCode: 'bima',
+    name: 'Kawasan PKL Museum Asi Mbojo (Penataan Serasuba)',
+    address: 'Jl. Sultan Ibrahim, Kelurahan Paruga, Kecamatan Rasanae Barat, Kota Bima',
+    lat: -8.45402,
+    lng: 118.72744,
+    tradeCategories: ['Kuliner', 'Minuman', 'Jajanan'],
+    facilities: ['Area Teduh'],
+    maxCapacity: 94,
+    occupiedCapacity: 94,
+  },
+];
+
 // Placeholder bukti visual publik aman (diganti otomatis saat upload foto aktual di demo)
 const DEMO_BEFORE_IMG = 'https://placehold.co/800x450/0B132B/FFFFFF?text=CCTV+Before+Snapshot';
 const DEMO_AFTER_IMG = 'https://placehold.co/800x450/043FA5/FFFFFF?text=Satpol+PP+After+Evidence';
