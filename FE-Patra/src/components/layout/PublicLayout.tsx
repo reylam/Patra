@@ -12,6 +12,7 @@ const PUBLIC_NAV_ITEMS = [
   { to: '/zona-hijau', label: 'Peta Transparansi', end: false },
   { to: '/panduan-pkl', label: 'Panduan PKL', end: false },
   { to: '/timeline', label: 'Timeline', end: false },
+  { to: '/lapor', label: 'Lapor PKL', end: false },
 ] as const;
 
 export default function PublicLayout() {
@@ -23,8 +24,9 @@ export default function PublicLayout() {
   const isHomePage = location.pathname === '/';
   const isMapPage = location.pathname === '/zona-hijau';
   const isTimelinePage = location.pathname === '/timeline';
+  const isReportPage = location.pathname === '/lapor';
   const isGuidePage = location.pathname.startsWith('/panduan-pkl');
-  const isCompactFooter = isMapPage || isTimelinePage || isGuidePage;
+  const isCompactFooter = isMapPage || isTimelinePage || isGuidePage || isReportPage;
 
   // Tutup menu mobile dan atur posisi gulir saat pindah halaman publik
   useEffect(() => {
@@ -235,6 +237,9 @@ export default function PublicLayout() {
               </Link>
               <Link to="/timeline" className="transition hover:text-white">
                 Timeline
+              </Link>
+              <Link to="/lapor" className="transition hover:text-white">
+                Lapor PKL
               </Link>
               <Link to="/tentang" className="transition hover:text-white">
                 Tentang &amp; Privasi

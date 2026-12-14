@@ -107,6 +107,7 @@ export const listReportsQuerySchema = z.object({
     .transform((val) => (val === undefined ? undefined : val === 'true')),
   teamId: z.string().trim().min(1).max(120).optional(),
   district: z.string().trim().min(1).max(120).optional(),
+  source: reportSourceSchema.optional(),
   search: z.string().trim().max(120).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(10),
@@ -232,7 +233,7 @@ export interface ViolationReportDto {
   id: string;
   reportCode: string;
   regionId: string;
-  cameraId: string;
+  cameraId: string | null;
   zoneId: string | null;
   assignedTeamId: string | null;
   source: ReportSource;
@@ -244,6 +245,11 @@ export interface ViolationReportDto {
   maxConfidence: number;
   beforeImageUrl: string;
   isSimulationMode: boolean;
+  reporterName?: string | null;
+  reporterContact?: string | null;
+  reporterNotes?: string | null;
+  gpsAccuracyMeters?: number | null;
+  capturedAt?: string | null;
   afterImageUrl: string | null;
   actionType: EnforcementActionType | null;
   actualPklCount: number | null;
@@ -290,7 +296,7 @@ export interface AutoDetectResponseData {
   report?: {
     id: string;
     reportCode: string;
-    cameraId: string;
+    cameraId: string | null;
     assignedTeamId: string | null;
     status: ReportStatus;
     detectedCount: number;

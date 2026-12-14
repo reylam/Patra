@@ -12,6 +12,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertCircle,
   ArrowLeft,
+  Camera,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -21,6 +22,7 @@ import {
   Minus,
   Plus,
   RotateCcw,
+  Video,
   X,
 } from 'lucide-react';
 import { reportApi } from '@/services/api';
@@ -667,6 +669,7 @@ export default function ReportDetailPage() {
     : canSubmitAction
       ? 'Formulir Tindak Lanjut'
       : 'Report Details';
+  const isPublicReport = report.source === 'PUBLIC_REPORT';
   const routeUrl = buildGoogleMapsRouteUrl(report.lat, report.lng);
   const statusMeta = REPORT_STATUS_META[report.status];
 
@@ -756,22 +759,66 @@ export default function ReportDetailPage() {
                     </div>
                   ));
                 })()}
-                <span className="absolute left-2.5 top-2.5 rounded border border-accent/60 bg-slate-900/75 px-2 py-0.5 font-mono text-[10px] font-bold text-white">
-                  PKL • {Math.round(report.maxConfidence * 100)}%
+                <span
+                  className={cn(
+                    'absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-[10px] font-bold text-white',
+                    isPublicReport
+                      ? 'border-emerald-300/70 bg-emerald-700/85'
+                      : 'border-accent/60 bg-slate-900/75',
+                  )}
+                >
+                  {isPublicReport ? (
+                    <>
+                      <Camera className="h-3 w-3" />
+                      <span>
+                        Laporan Warga
+                        {report.gpsAccuracyMeters != null
+                          ? ` • GPS ±${Math.round(report.gpsAccuracyMeters)}m`
+                          : ''}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Video className="h-3 w-3" />
+                      <span>PKL • {Math.round(report.maxConfidence * 100)}%</span>
+                    </>
+                  )}
                 </span>
               </div>
 
               <div className="flex flex-col justify-between rounded-2xl bg-[#DCE8F8] p-3 text-xs sm:col-span-5 xl:p-3.5">
                 <div>
-                  <h2 className="text-sm font-extrabold text-primary xl:text-base">Detail</h2>
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-sm font-extrabold text-primary xl:text-base">
+                      Detail
+                    </h2>
+                    <span
+                      className={cn(
+                        'rounded-full border px-2 py-0.5 text-[10px] font-bold',
+                        isPublicReport
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                          : 'border-blue-200 bg-white text-primary',
+                      )}
+                    >
+                      {isPublicReport
+                        ? 'Foto Warga + GPS Live'
+                        : report.source === 'MANUAL'
+                          ? 'Manual CCTV'
+                          : 'CCTV AI'}
+                    </span>
+                  </div>
                   <dl className="mt-1.5 space-y-0.5 text-[10.5px] leading-snug text-primary/90 xl:text-[11px]">
                     <div>
                       <span className="font-semibold">ID Tiket:</span>{' '}
                       <span className="font-mono font-bold">{report.reportCode}</span>
                     </div>
                     <div>
-                      <span className="font-semibold">Waktu Kejadian:</span>{' '}
-                      <span>{formatWibDateTime(report.createdAt)}</span>
+                      <span className="font-semibold">
+                        {isPublicReport ? 'Waktu Jepret:' : 'Waktu Kejadian:'}
+                      </span>{' '}
+                      <span>
+                        {formatWibDateTime(report.capturedAt ?? report.createdAt)}
+                      </span>
                     </div>
                     <div>
                       <span className="font-semibold">Alamat:</span>{' '}
@@ -784,7 +831,27 @@ export default function ReportDetailPage() {
                       <span className="font-mono">
                         {report.lat.toFixed(5)}, {report.lng.toFixed(5)}
                       </span>
+                      {isPublicReport && report.gpsAccuracyMeters != null && (
+                        <span className="ml-1 font-semibold text-emerald-700">
+                          (±{Math.round(report.gpsAccuracyMeters)} m)
+                        </span>
+                      )}
                     </div>
+                    {isPublicReport && (
+                      <>
+                        <div>
+                          <span className="font-semibold">Pelapor:</span>{' '}
+                          <span>{report.reporterName || 'Warga (Anonim)'}</span>
+                          {report.reporterContact ? ` (${report.reporterContact})` : ''}
+                        </div>
+                        {report.reporterNotes && (
+                          <div>
+                            <span className="font-semibold">Catatan Warga:</span>{' '}
+                            <span>{report.reporterNotes}</span>
+                          </div>
+                        )}
+                      </>
+                    )}
                     {report.assignedTeam && (
                       <div>
                         <span className="font-semibold">Tim Patroli:</span>{' '}
@@ -801,7 +868,9 @@ export default function ReportDetailPage() {
                     rel="noopener noreferrer"
                     className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary px-2.5 py-1.5 text-[10.5px] font-bold text-white shadow-sm transition hover:bg-primary/90 xl:text-[11px]"
                   >
-                    <span>Lihat Rute ke Lokasi</span>
+                    <span>
+                      {isPublicReport ? 'Buka Rute Google Maps' : 'Lihat Rute ke Lokasi'}
+                    </span>
                     <ExternalLink className="h-3 w-3 shrink-0" />
                   </a>
                 )}

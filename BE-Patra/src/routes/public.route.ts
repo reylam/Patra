@@ -3,6 +3,8 @@ import {
   publicAuditFeedQuerySchema,
   publicCityQuerySchema,
 } from '../interface/index.js';
+import { createPublicReportRateLimiter } from '../middlewares/security.js';
+import photoUpload, { validateImageMagicBytes } from '../middlewares/upload.js';
 import { validateQuery } from '../middlewares/validate.js';
 import PublicController, {
   createPublicController,
@@ -13,6 +15,7 @@ export function createPublicRouter(options?: {
 }) {
   const router = express.Router();
   const controller = options?.controller ?? PublicController;
+  const publicReportLimiter = createPublicReportRateLimiter();
 
   // Portal Publik: Tanpa login, dilarang mengembalikan URL foto mentah.
   router.get('/cities', controller.listCities);
@@ -23,6 +26,17 @@ export function createPublicRouter(options?: {
     validateQuery(publicAuditFeedQuerySchema),
     controller.getAuditFeed,
   );
+
+  // Pelaporan Warga Real-Time (Anti-Fake GPS + Live Camera Only)
+  router.post('/reports/session', controller.createReportSession);
+  router.post(
+    '/reports',
+    publicReportLimiter,
+    photoUpload.single('photo'),
+    validateImageMagicBytes,
+    controller.submitPublicReport,
+  );
+  router.get('/reports/track/:reportCode', controller.trackPublicReport);
 
   return router;
 }

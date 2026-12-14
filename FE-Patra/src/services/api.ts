@@ -8,6 +8,7 @@ import type {
   CctvCameraDto,
   CreateZoneInput,
   NormalizedPolygon,
+  ReportSource,
   ReportStatus,
   RestrictedZoneDto,
   SubmitReportActionPayload,
@@ -236,6 +237,7 @@ export const reportApi = {
     relocationRequested?: boolean;
     teamId?: string;
     district?: string;
+    source?: ReportSource;
     search?: string;
     page?: number;
     pageSize?: number;
@@ -245,6 +247,7 @@ export const reportApi = {
         statuses: params?.statuses,
         teamId: params?.teamId,
         district: params?.district,
+        source: params?.source,
         search: params?.search,
       });
       return {
@@ -267,6 +270,7 @@ export const reportApi = {
     }
     if (params?.teamId) qs.set('teamId', params.teamId);
     if (params?.district) qs.set('district', params.district);
+    if (params?.source) qs.set('source', params.source);
     if (params?.search) qs.set('search', params.search);
     if (params?.page) qs.set('page', String(params.page));
     if (params?.pageSize) qs.set('pageSize', String(params.pageSize));

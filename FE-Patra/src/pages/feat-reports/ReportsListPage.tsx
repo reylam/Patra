@@ -5,8 +5,10 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  Camera,
   FileText,
   Search,
+  Video,
   X,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
@@ -25,6 +27,7 @@ import type { ReportStatus, ViolationReportDto } from '@/types';
 import { cn } from '@/lib/utils';
 
 type FilterTab = 'ALL' | ReportStatus;
+type SourceFilter = 'ALL' | 'CCTV' | 'PUBLIC_REPORT';
 
 const PAGE_SIZE = 10;
 
@@ -96,6 +99,7 @@ export default function ReportsListPage() {
   const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState<FilterTab>('ALL');
+  const [sourceFilter, setSourceFilter] = useState<SourceFilter>('ALL');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [previewMedia, setPreviewMedia] = useState<ViolationReportDto | null>(null);
@@ -107,12 +111,14 @@ export default function ReportsListPage() {
     canScroll: false,
   });
 
-  // Gunakan pageSize maksimal 50 sesuai listReportsQuerySchema BE-Patra
+  // Gunakan pageSize maksimal 50 sesuai listReportsQuerySchema BE-Patra + polling 10s untuk laporan warga real-time
   const reportsQuery = useQuery({
     queryKey: ['reports', 'list', getUserScopeKey(user), 'all-summary'],
     queryFn: () => reportApi.list({ pageSize: 50 }),
     enabled: Boolean(user),
-    staleTime: 20_000,
+    staleTime: 10_000,
+    refetchInterval: 10_000,
+    refetchIntervalInBackground: false,
   });
 
   const allReports = reportsQuery.data?.reports ?? [];
@@ -122,14 +128,17 @@ export default function ReportsListPage() {
     const q = search.trim().toLowerCase();
     return allReports.filter((r) => {
       if (activeTab !== 'ALL' && r.status !== activeTab) return false;
+      if (sourceFilter === 'PUBLIC_REPORT' && r.source !== 'PUBLIC_REPORT') return false;
+      if (sourceFilter === 'CCTV' && r.source === 'PUBLIC_REPORT') return false;
       if (!q) return true;
       return (
         r.reportCode.toLowerCase().includes(q) ||
         r.address.toLowerCase().includes(q) ||
-        r.cameraId.toLowerCase().includes(q)
+        (r.cameraId ?? '').toLowerCase().includes(q) ||
+        (r.reporterNotes ?? '').toLowerCase().includes(q)
       );
     });
-  }, [allReports, activeTab, search]);
+  }, [allReports, activeTab, sourceFilter, search]);
 
   const totalPages = Math.max(1, Math.ceil(filteredReports.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -263,6 +272,33 @@ export default function ReportsListPage() {
               </button>
             );
           })}
+
+          {/* Filter Sumber Laporan: CCTV AI vs Laporan Warga */}
+          <span className="mx-1 hidden h-4 w-px bg-slate-200 sm:inline-block" />
+          {(
+            [
+              { id: 'ALL', label: 'Semua Sumber' },
+              { id: 'CCTV', label: 'CCTV AI' },
+              { id: 'PUBLIC_REPORT', label: 'Laporan Warga' },
+            ] as const
+          ).map((srcOpt) => (
+            <button
+              key={srcOpt.id}
+              type="button"
+              onClick={() => {
+                setSourceFilter(srcOpt.id);
+                setPage(1);
+              }}
+              className={cn(
+                'rounded-full border px-2.5 py-1.5 text-[11px] font-semibold transition sm:px-3 sm:text-xs',
+                sourceFilter === srcOpt.id
+                  ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-400 hover:text-emerald-700',
+              )}
+            >
+              {srcOpt.label}
+            </button>
+          ))}
         </div>
 
         <div className="relative w-full sm:w-72">
@@ -364,7 +400,32 @@ export default function ReportsListPage() {
                       className="cursor-pointer rounded-xl transition hover:bg-[#EEF4FD]/70"
                     >
                       <td className="whitespace-nowrap px-3 py-2.5 font-mono font-bold text-primary">
-                        {rep.reportCode}
+                        <div>{rep.reportCode}</div>
+                        <span
+                          className={cn(
+                            'mt-1 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-sans text-[10px] font-bold',
+                            rep.source === 'PUBLIC_REPORT'
+                              ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                              : 'border-blue-200 bg-[#EEF4FC] text-primary',
+                          )}
+                        >
+                          {rep.source === 'PUBLIC_REPORT' ? (
+                            <>
+                              <Camera className="h-2.5 w-2.5" />
+                              <span>
+                                Laporan Warga
+                                {rep.gpsAccuracyMeters != null
+                                  ? ` · ±${Math.round(rep.gpsAccuracyMeters)}m`
+                                  : ''}
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              <Video className="h-2.5 w-2.5" />
+                              <span>CCTV AI</span>
+                            </>
+                          )}
+                        </span>
                       </td>
                       <td className="px-3 py-2.5 text-center">
                         <button

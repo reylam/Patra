@@ -148,3 +148,11 @@ export function createApiDefaultRateLimiter() {
     keyPrefix: 'api',
   });
 }
+
+export function createPublicReportRateLimiter() {
+  return createRateLimiter({
+    windowMs: 15 * 60_000,
+    maxRequests: 5,
+    keyPrefix: 'public-report',
+  });
+}

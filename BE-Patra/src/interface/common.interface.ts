@@ -8,7 +8,7 @@ export const STREAM_TYPES = ['hls', 'mjpeg', 'mp4'] as const;
 export type StreamType = (typeof STREAM_TYPES)[number];
 export const streamTypeSchema = z.enum(STREAM_TYPES);
 
-export const REPORT_SOURCES = ['AUTO_AI', 'MANUAL'] as const;
+export const REPORT_SOURCES = ['AUTO_AI', 'MANUAL', 'PUBLIC_REPORT'] as const;
 export type ReportSource = (typeof REPORT_SOURCES)[number];
 export const reportSourceSchema = z.enum(REPORT_SOURCES);
 

@@ -109,7 +109,7 @@ export interface AutoDetectResponseData {
   report?: {
     id: string;
     reportCode: string;
-    cameraId: string;
+    cameraId: string | null;
     assignedTeamId: string | null;
     status: ReportStatus;
     detectedCount: number;
@@ -159,7 +159,7 @@ export interface ViolationReportDto {
   id: string;
   reportCode: string;
   regionId: string;
-  cameraId: string;
+  cameraId: string | null;
   zoneId: string | null;
   assignedTeamId: string | null;
   source: ReportSource;
@@ -171,6 +171,11 @@ export interface ViolationReportDto {
   maxConfidence: number;
   beforeImageUrl: string;
   isSimulationMode: boolean;
+  reporterName?: string | null;
+  reporterContact?: string | null;
+  reporterNotes?: string | null;
+  gpsAccuracyMeters?: number | null;
+  capturedAt?: string | null;
   afterImageUrl: string | null;
   actionType: EnforcementActionType | null;
   actualPklCount: number | null;

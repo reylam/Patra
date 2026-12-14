@@ -1,6 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BarChart3,
   Bell,
@@ -18,6 +18,7 @@ import { getUserScopeKey } from '@/lib/capacityHelpers';
 import { resolveRoleLoginPath } from '@/lib/authRouting';
 import { reportApi } from '@/services/api';
 import { PatraWordmark } from '@/components/ui/PatraLogo';
+import { useToast } from '@/components/ui/Toast';
 import WalkthroughTriggerButton from '@/components/walkthrough/WalkthroughTriggerButton';
 import { formatHeaderClock, REPORT_STATUS_META } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
@@ -32,21 +33,56 @@ const SATPOL_NAV_ITEMS = [
 function SatpolNotificationBell() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { pushToast } = useToast();
   const [bellOpen, setBellOpen] = useState(false);
+  const seenReportIdsRef = useRef<Set<string> | null>(null);
 
   const activeReportsQuery = useQuery({
     queryKey: ['reports', 'active-bell', getUserScopeKey(user)],
     queryFn: () =>
       reportApi.list({
         statuses: ['NEED_ACTION', 'NEEDS_REVISION'],
-        pageSize: 5,
+        pageSize: 10,
       }),
     enabled: Boolean(user && user.role === 'SATPOL_PP'),
-    staleTime: 30_000,
+    staleTime: 10_000,
+    refetchInterval: 10_000,
+    refetchIntervalInBackground: false,
   });
 
   const activeReports = activeReportsQuery.data?.reports ?? [];
   const activeCount = activeReportsQuery.data?.pagination.totalItems ?? activeReports.length;
+
+  useEffect(() => {
+    if (!activeReportsQuery.isSuccess) return;
+    const currentIds = activeReports.map((r) => r.id);
+    if (seenReportIdsRef.current === null) {
+      seenReportIdsRef.current = new Set(currentIds);
+      return;
+    }
+
+    const newlyArrivedPublic = activeReports.filter(
+      (r) => !seenReportIdsRef.current!.has(r.id) && r.source === 'PUBLIC_REPORT',
+    );
+    const hasAnyNew = activeReports.some((r) => !seenReportIdsRef.current!.has(r.id));
+
+    for (const id of currentIds) {
+      seenReportIdsRef.current.add(id);
+    }
+
+    if (hasAnyNew) {
+      void queryClient.invalidateQueries({ queryKey: ['reports', 'list'] });
+    }
+    if (newlyArrivedPublic.length > 0) {
+      const latest = newlyArrivedPublic[0]!;
+      pushToast({
+        variant: 'info',
+        title: `Laporan Warga Baru (${latest.reportCode})`,
+        description: latest.address,
+      });
+    }
+  }, [activeReportsQuery.isSuccess, activeReports, pushToast, queryClient]);
 
   return (
     <div className="relative">
@@ -89,8 +125,9 @@ function SatpolNotificationBell() {
                 Semua laporan di wilayah Anda sudah ditangani.
               </p>
             ) : (
-              activeReports.map((rep) => {
+              activeReports.slice(0, 5).map((rep) => {
                 const meta = REPORT_STATUS_META[rep.status];
+                const isPublic = rep.source === 'PUBLIC_REPORT';
                 return (
                   <button
                     key={rep.id}
@@ -102,9 +139,21 @@ function SatpolNotificationBell() {
                     className="w-full rounded-xl border border-slate-100 bg-canvas/70 p-2.5 text-left transition hover:border-accent hover:bg-accent/15"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[11px] font-semibold text-primary">
-                        {rep.reportCode}
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono text-[11px] font-semibold text-primary">
+                          {rep.reportCode}
+                        </span>
+                        <span
+                          className={cn(
+                            'rounded px-1.5 py-0.5 text-[9px] font-bold',
+                            isPublic
+                              ? 'bg-emerald-100 text-emerald-700'
+                              : 'bg-blue-100 text-primary',
+                          )}
+                        >
+                          {isPublic ? 'Warga' : 'CCTV'}
+                        </span>
+                      </div>
                       <span
                         className={cn(
                           'rounded-full border px-2 py-0.5 text-[10px] font-semibold',

@@ -37,6 +37,9 @@ const PublicAboutPage = lazyWithRetry(
 const PublicTimelinePage = lazyWithRetry(
   () => import('@/pages/feat-public/PublicTimelinePage'),
 );
+const PublicReportPage = lazyWithRetry(
+  () => import('@/pages/feat-public/PublicReportPage'),
+);
 const PortalEntryPage = lazyWithRetry(
   () => import('@/pages/feat-login/PortalEntryPage'),
 );
@@ -146,6 +149,7 @@ export default function App() {
                       <Route path="/panduan-pkl" element={<PublicPklGuidePage />} />
                       <Route path="/panduan-pkl/:section" element={<PublicPklGuidePage />} />
                       <Route path="/timeline" element={<PublicTimelinePage />} />
+                      <Route path="/lapor" element={<PublicReportPage />} />
                       <Route path="/tentang" element={<PublicAboutPage />} />
                     </Route>
 

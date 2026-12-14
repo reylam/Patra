@@ -4,10 +4,13 @@ import { normalizeCityParam } from '@/lib/publicHelpers';
 import { IS_BACKEND_ENABLED } from '@/services/api';
 import type {
   PublicAuditFeedItemDto,
+  PublicCaptureSessionDto,
   PublicCityItem,
   PublicMapData,
   PublicMapRelocationSiteDto,
   PublicOverviewData,
+  PublicReportSubmitResponseDto,
+  PublicReportTrackDto,
   SiteCapacityMetrics,
 } from '@/types';
 
@@ -997,5 +1000,128 @@ export const publicApi = {
         total: res.data.items.length,
       },
     };
+  },
+
+  async createReportSession(): Promise<PublicCaptureSessionDto> {
+    if (!IS_BACKEND_ENABLED) {
+      const expiresAt = new Date(Date.now() + 90_000).toISOString();
+      return {
+        captureToken: `mock-session-${Date.now()}-patra-live`,
+        expiresAt,
+        ttlSeconds: 90,
+        maxAccuracyMeters: 150,
+      };
+    }
+
+    const res = await apiFetch<PublicCaptureSessionDto>('/api/public/reports/session', {
+      method: 'POST',
+      skipAuth: true,
+    });
+    return res.data;
+  },
+
+  async submitPublicReport(params: {
+    photoBlob: Blob;
+    captureToken: string;
+    lat: number;
+    lng: number;
+    gpsAccuracyMeters: number;
+    capturedAt: string;
+    detectedCount: number;
+    maxConfidence: number;
+    reporterNotes?: string;
+    reporterName?: string;
+    reporterContact?: string;
+  }): Promise<PublicReportSubmitResponseDto> {
+    if (!IS_BACKEND_ENABLED) {
+      const code = `PUB-MOCK-${String(Date.now()).slice(-5)}`;
+      return {
+        reportCode: code,
+        status: 'NEED_ACTION',
+        regionCity: 'Kota Semarang',
+        address: params.reporterNotes
+          ? `Laporan Warga - ${params.reporterNotes} (${params.lat.toFixed(5)}, ${params.lng.toFixed(5)})`
+          : `Laporan Warga · ${params.lat.toFixed(5)}, ${params.lng.toFixed(5)}`,
+        gpsAccuracyMeters: params.gpsAccuracyMeters,
+        locationTrustLevel:
+          params.gpsAccuracyMeters <= 30
+            ? 'HIGH'
+            : params.gpsAccuracyMeters <= 100
+              ? 'MEDIUM'
+              : 'LOW',
+        aiVerification: {
+          status: 'VERIFIED_VALID',
+          model: 'mock-offline',
+          isValidPklViolation: true,
+          confidence: Math.max(0.75, params.maxConfidence),
+          observedObjectType: 'PKL_GEROBAK',
+          estimatedPklCount: Math.max(1, params.detectedCount),
+          isOnRestrictedArea: true,
+          reason: 'Simulasi offline: laporan warga valid diteruskan ke Satpol PP.',
+          latencyMs: 120,
+        },
+        createdAt: new Date().toISOString(),
+      };
+    }
+
+    const formData = new FormData();
+    formData.append('photo', params.photoBlob, `lapor-pkl-${Date.now()}.jpg`);
+    formData.append(
+      'payload',
+      JSON.stringify({
+        captureToken: params.captureToken,
+        lat: params.lat,
+        lng: params.lng,
+        gpsAccuracyMeters: params.gpsAccuracyMeters,
+        capturedAt: params.capturedAt,
+        detectedCount: Math.max(1, params.detectedCount),
+        maxConfidence: params.maxConfidence,
+        reporterNotes: params.reporterNotes?.trim() || undefined,
+        reporterName: params.reporterName?.trim() || undefined,
+        reporterContact: params.reporterContact?.trim() || undefined,
+      }),
+    );
+
+    const res = await apiFetch<PublicReportSubmitResponseDto>('/api/public/reports', {
+      method: 'POST',
+      body: formData,
+      skipAuth: true,
+    });
+    return res.data;
+  },
+
+  async trackPublicReport(reportCode: string): Promise<PublicReportTrackDto> {
+    const clean = reportCode.trim().toUpperCase();
+    if (!IS_BACKEND_ENABLED) {
+      const matched = MOCK_AUDIT_FEED.find((i) => i.reportCode.toUpperCase() === clean);
+      if (!matched) {
+        throw new Error(`Tiket laporan "${clean}" tidak ditemukan.`);
+      }
+      return {
+        reportCode: matched.reportCode,
+        status: matched.status,
+        regionCity: matched.city,
+        address: matched.address,
+        detectedCount: 2,
+        createdAt: matched.detectedAt,
+        actionSubmittedAt: matched.actionSubmittedAt,
+        validatedAt: matched.validatedAt,
+        relocationSiteName: matched.relocationSiteName,
+        timeline: [
+          {
+            action: 'REPORT_CREATED',
+            toStatus: 'NEED_ACTION',
+            note: 'Laporan diterima dan diteruskan ke tim patroli.',
+            createdAt: matched.detectedAt,
+          },
+        ],
+      };
+    }
+
+    const res = await apiFetch<PublicReportTrackDto>(
+      `/api/public/reports/track/${encodeURIComponent(clean)}`,
+      { skipAuth: true },
+    );
+    return res.data;
   },
 };

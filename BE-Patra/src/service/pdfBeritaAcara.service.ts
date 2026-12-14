@@ -9,8 +9,9 @@ import type {
   AuditAction,
   EnforcementActionType,
   JwtUserPayload,
+  ReportSource,
 } from '../interface/index.js';
-import { assertDistrictAccess, assertRegionAccess } from '../middlewares/auth.js';
+import { assertReportAccess } from '../middlewares/auth.js';
 import { AppError } from '../middlewares/errorHandler.js';
 import ReportRepository, {
   type ReportPdfContextRecord,
@@ -152,7 +153,7 @@ export interface BeritaAcaraContext {
   lat: number;
   lng: number;
   zoneName: string | null;
-  source: 'AUTO_AI' | 'MANUAL';
+  source: ReportSource;
   isSimulationMode: boolean;
   maxConfidence: number;
   detectedCount: number;
@@ -203,7 +204,11 @@ export function buildBeritaAcaraContext(
     satpolAgencyName: record.region.satpolAgencyName,
     umkmAgencyName: record.region.umkmAgencyName,
     city: record.region.city,
-    cameraName: record.cameraName ?? record.cameraId,
+    cameraName:
+      record.cameraName ??
+      (record.source === 'PUBLIC_REPORT'
+        ? 'Laporan Warga (Kamera Live & GPS)'
+        : record.cameraId ?? '-'),
     address: record.address,
     lat: record.lat,
     lng: record.lng,
@@ -520,9 +525,13 @@ export function renderBeritaAcaraPdf(
     // ---------------- II. DATA PELANGGARAN ----------------
     y += 16;
     sectionTitle(doc, 'II. Data Pelanggaran', y);
-    const sourceLabel = `${ctx.source === 'AUTO_AI' ? 'Auto-Capture AI (1 FPS)' : 'Tangkapan Manual Petugas'}${
-      ctx.isSimulationMode ? ' • Mode Simulasi' : ''
-    }`;
+    const sourceLabel = `${
+      ctx.source === 'AUTO_AI'
+        ? 'Auto-Capture AI (1 FPS)'
+        : ctx.source === 'PUBLIC_REPORT'
+          ? 'Laporan Warga (Kamera Live + GPS)'
+          : 'Tangkapan Manual Petugas'
+    }${ctx.isSimulationMode ? ' • Mode Simulasi' : ''}`;
     y = drawKeyValueTable(
       doc,
       y + 18,
@@ -541,7 +550,11 @@ export function renderBeritaAcaraPdf(
     y += 16;
     sectionTitle(doc, 'III. Status Verifikasi & Penindakan', y);
     const aiConfidenceLabel =
-      ctx.source === 'AUTO_AI' ? `${(ctx.maxConfidence * 100).toFixed(1)}%` : 'Tangkapan Manual';
+      ctx.source === 'AUTO_AI'
+        ? `${(ctx.maxConfidence * 100).toFixed(1)}%`
+        : ctx.source === 'PUBLIC_REPORT'
+          ? 'Verifikasi AI + Laporan Warga'
+          : 'Tangkapan Manual';
     const responseBreakdown = `Pindah Mandiri: ${ctx.educatedPklCount}  |  Direlokasi: ${ctx.relocatedPklCount}  |  Penindakan: ${ctx.enforcedPklCount}`;
     y = drawKeyValueTable(
       doc,
@@ -851,8 +864,7 @@ export function createPdfBeritaAcaraService(deps: PdfServiceDeps = {}) {
       if (!record) {
         throw new AppError(404, 'REPORT_NOT_FOUND', 'Laporan pelanggaran tidak ditemukan.');
       }
-      assertRegionAccess(user, record.regionId);
-      assertDistrictAccess(user, record.cameraDistrict, 'laporan pelanggaran');
+      assertReportAccess(user, record, 'laporan pelanggaran');
       if (record.status !== 'VALIDATED') {
         throw new AppError(
           409,

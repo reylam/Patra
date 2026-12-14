@@ -1,7 +1,12 @@
 import type { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import config from '../config/config.js';
-import { USER_ROLES, type JwtUserPayload, type UserRole } from '../interface/index.js';
+import {
+  USER_ROLES,
+  type JwtUserPayload,
+  type ReportSource,
+  type UserRole,
+} from '../interface/index.js';
 import { AppError } from './errorHandler.js';
 
 declare global {
@@ -214,6 +219,29 @@ export function assertDistrictAccess(
       `Anda tidak memiliki akses ke ${resourceLabel} di luar wilayah kecamatan tugas tim Anda.`,
     );
   }
+}
+
+export function assertReportAccess(
+  user: JwtUserPayload,
+  record: {
+    regionId: string;
+    cameraDistrict?: string | null;
+    source?: ReportSource;
+    assignedTeamId?: string | null;
+  },
+  resourceLabel = 'laporan pelanggaran',
+): void {
+  assertRegionAccess(user, record.regionId);
+  if (!hasDistrictLock(user)) {
+    return;
+  }
+  if (user.teamId && record.assignedTeamId === user.teamId) {
+    return;
+  }
+  if (record.source === 'PUBLIC_REPORT' && !record.assignedTeamId) {
+    return;
+  }
+  assertDistrictAccess(user, record.cameraDistrict, resourceLabel);
 }
 
 export function formatActorName(user: JwtUserPayload): string {

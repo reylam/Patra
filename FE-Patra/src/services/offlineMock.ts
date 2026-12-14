@@ -1559,6 +1559,7 @@ export const offlineMock = {
       statuses?: ReportStatus[];
       teamId?: string;
       district?: string;
+      source?: string;
       search?: string;
     },
   ): ViolationReportDetailDto[] {
@@ -1566,11 +1567,12 @@ export const offlineMock = {
     const assignedDistricts = user.team?.assignedDistricts ?? [];
     return mockReports.filter((r) => {
       if (r.regionId !== user.region.id) return false;
-      const cam = catalogCameras.find((c) => c.id === r.cameraId);
+      const cam = r.cameraId ? catalogCameras.find((c) => c.id === r.cameraId) : undefined;
       if (user.role === 'SATPOL_PP' && assignedDistricts.length > 0) {
         const matchedTeam = Boolean(user.team && r.assignedTeamId === user.team.id);
         const matchedDistrict = isDistrictAllowedForUser(user, cam?.district);
-        if (!matchedTeam && !matchedDistrict) return false;
+        const isUnassignedPublic = r.source === 'PUBLIC_REPORT' && !r.assignedTeamId;
+        if (!matchedTeam && !matchedDistrict && !isUnassignedPublic) return false;
       } else {
         if (filters?.teamId && r.assignedTeamId !== filters.teamId) return false;
         if (
@@ -1580,6 +1582,9 @@ export const offlineMock = {
         ) {
           return false;
         }
+      }
+      if (filters?.source && r.source !== filters.source) {
+        return false;
       }
       if (filters?.statuses && filters.statuses.length > 0 && !filters.statuses.includes(r.status)) {
         return false;

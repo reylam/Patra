@@ -19,6 +19,7 @@ import type {
 import {
   assertDistrictAccess,
   assertRegionAccess,
+  assertReportAccess,
   formatActorName,
   hasDistrictLock,
 } from '../middlewares/auth.js';
@@ -160,6 +161,11 @@ export function mapReportToDto(record: ReportRecord): ViolationReportDto {
     maxConfidence: record.maxConfidence,
     beforeImageUrl: record.beforeImageUrl,
     isSimulationMode: record.isSimulationMode,
+    reporterName: record.reporterName ?? null,
+    reporterContact: record.reporterContact ?? null,
+    reporterNotes: record.reporterNotes ?? null,
+    gpsAccuracyMeters: record.gpsAccuracyMeters ?? null,
+    capturedAt: record.capturedAt ? record.capturedAt.toISOString() : null,
     afterImageUrl: record.afterImageUrl,
     actionType: record.actionType,
     actualPklCount: record.actualPklCount,
@@ -822,8 +828,7 @@ export function createReportService(deps: ReportServiceDeps = {}) {
       if (!detail) {
         throw new AppError(404, 'REPORT_NOT_FOUND', 'Laporan pelanggaran tidak ditemukan.');
       }
-      assertRegionAccess(user, detail.regionId);
-      assertDistrictAccess(user, detail.cameraDistrict, 'laporan pelanggaran');
+      assertReportAccess(user, detail, 'laporan pelanggaran');
 
       const sites = await repo.findActiveRelocationSitesByRegion(detail.regionId, detail.id);
       return this.formatDetail(detail, sites);
@@ -847,8 +852,7 @@ export function createReportService(deps: ReportServiceDeps = {}) {
       if (!existing) {
         throw new AppError(404, 'REPORT_NOT_FOUND', 'Laporan pelanggaran tidak ditemukan.');
       }
-      assertRegionAccess(user, existing.regionId);
-      assertDistrictAccess(user, existing.cameraDistrict, 'laporan pelanggaran');
+      assertReportAccess(user, existing, 'laporan pelanggaran');
 
       const allowedStatuses: ReportStatus[] = ['NEED_ACTION', 'NEEDS_REVISION'];
       if (!allowedStatuses.includes(existing.status)) {

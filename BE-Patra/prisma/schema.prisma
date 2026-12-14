@@ -25,6 +25,7 @@ enum StreamType {
 enum ReportSource {
   AUTO_AI
   MANUAL
+  PUBLIC_REPORT
 }
 
 enum ReportStatus {
@@ -206,8 +207,8 @@ model ViolationReport {
   reportCode                  String                       @unique // mis. "PTR-202611-0001"
   regionId                    String
   region                      Region                       @relation(fields: [regionId], references: [id], onDelete: Restrict)
-  cameraId                    String
-  camera                      CctvCamera                   @relation(fields: [cameraId], references: [id], onDelete: Restrict)
+  cameraId                    String?
+  camera                      CctvCamera?                  @relation(fields: [cameraId], references: [id], onDelete: SetNull)
   zoneId                      String?
   zone                        RestrictedZone?              @relation(fields: [zoneId], references: [id], onDelete: SetNull)
   assignedTeamId              String?
@@ -224,6 +225,14 @@ model ViolationReport {
   maxConfidence               Float                        @default(0.0)
   beforeImageUrl              String
   isSimulationMode            Boolean                      @default(false)
+
+  // Metadata khusus Laporan Warga (PUBLIC_REPORT) dengan GPS live anti-fake
+  reporterName                String?
+  reporterContact             String?
+  reporterNotes               String?
+  gpsAccuracyMeters           Float?
+  capturedAt                  DateTime?
+  photoSha256                 String?
 
   // Data penindakan Satpol PP (After & Rincian Respons PKL Pasca-Edukasi)
   afterImageUrl               String?
@@ -263,8 +272,10 @@ model ViolationReport {
   @@index([cameraId, actionSubmittedAt(sort: Desc)])
   // Optimasi Dashboard, Portal Publik, Monitoring Tim & Filter Laporan per Kota
   @@index([regionId, status, createdAt(sort: Desc)])
+  @@index([regionId, source, createdAt(sort: Desc)])
   @@index([regionId, assignedTeamId, status])
   @@index([regionId, relocationRequested, status])
+  @@index([photoSha256])
 }
 
 model ReportRelocationAllocation {

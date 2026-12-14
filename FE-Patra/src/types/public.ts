@@ -1,4 +1,5 @@
 import type { GeoLngLat, ReportStatus, SiteCapacityMetrics } from './common';
+import type { AiVerificationSummaryDto } from './report';
 
 export interface PublicCityItem {
   id: string;
@@ -71,4 +72,44 @@ export interface PublicAuditFeedItemDto {
   validatedAt: string | null;
   responseSlaMinutes: number | null;
   relocationSiteName: string | null;
+}
+
+export type PublicLocationTrustLevel = 'HIGH' | 'MEDIUM' | 'LOW';
+
+export interface PublicCaptureSessionDto {
+  captureToken: string;
+  expiresAt: string;
+  ttlSeconds: number;
+  maxAccuracyMeters: number;
+}
+
+export interface PublicReportSubmitResponseDto {
+  reportCode: string;
+  status: ReportStatus;
+  regionCity: string;
+  address: string;
+  gpsAccuracyMeters: number;
+  locationTrustLevel: PublicLocationTrustLevel;
+  aiVerification: AiVerificationSummaryDto;
+  createdAt: string;
+}
+
+export interface PublicReportTrackTimelineItemDto {
+  action: string;
+  toStatus: ReportStatus;
+  note: string | null;
+  createdAt: string;
+}
+
+export interface PublicReportTrackDto {
+  reportCode: string;
+  status: ReportStatus;
+  regionCity: string;
+  address: string;
+  detectedCount: number;
+  createdAt: string;
+  actionSubmittedAt: string | null;
+  validatedAt: string | null;
+  relocationSiteName: string | null;
+  timeline: PublicReportTrackTimelineItemDto[];
 }

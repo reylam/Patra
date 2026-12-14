@@ -60,7 +60,7 @@ export interface ReportRecord {
   id: string;
   reportCode: string;
   regionId: string;
-  cameraId: string;
+  cameraId: string | null;
   zoneId: string | null;
   assignedTeamId: string | null;
   source: ReportSource;
@@ -72,6 +72,12 @@ export interface ReportRecord {
   maxConfidence: number;
   beforeImageUrl: string;
   isSimulationMode: boolean;
+  reporterName?: string | null;
+  reporterContact?: string | null;
+  reporterNotes?: string | null;
+  gpsAccuracyMeters?: number | null;
+  capturedAt?: Date | null;
+  photoSha256?: string | null;
   afterImageUrl: string | null;
   actionType: EnforcementActionType | null;
   actualPklCount: number | null;
@@ -114,7 +120,7 @@ export interface ReportQueryScope {
 export interface CreateReportInputData {
   reportCode: string;
   regionId: string;
-  cameraId: string;
+  cameraId: string | null;
   zoneId: string | null;
   assignedTeamId: string | null;
   source: ReportSource;
@@ -126,6 +132,12 @@ export interface CreateReportInputData {
   maxConfidence: number;
   beforeImageUrl: string;
   isSimulationMode: boolean;
+  reporterName?: string | null;
+  reporterContact?: string | null;
+  reporterNotes?: string | null;
+  gpsAccuracyMeters?: number | null;
+  capturedAt?: Date | null;
+  photoSha256?: string | null;
   relocationRequested: boolean;
   recommendedRelocationSiteId?: string | null;
   relocationMatchStatus?: RelocationMatchStatus | null;
@@ -267,6 +279,12 @@ function mapPrismaReport(row: Prisma.ViolationReportGetPayload<object>): ReportR
     maxConfidence: row.maxConfidence,
     beforeImageUrl: row.beforeImageUrl,
     isSimulationMode: row.isSimulationMode,
+    reporterName: row.reporterName ?? null,
+    reporterContact: row.reporterContact ?? null,
+    reporterNotes: row.reporterNotes ?? null,
+    gpsAccuracyMeters: row.gpsAccuracyMeters ?? null,
+    capturedAt: row.capturedAt ?? null,
+    photoSha256: row.photoSha256 ?? null,
     afterImageUrl: row.afterImageUrl,
     actionType: (row.actionType as EnforcementActionType | null) ?? null,
     actualPklCount: row.actualPklCount,
@@ -437,6 +455,104 @@ function mapRelocationSiteLookup(
     isActive: row.isActive,
   };
 }
+
+export const PublicReportRepository = {
+  async findAllRegions(): Promise<
+    Array<{ id: string; city: string; centerLat: number; centerLng: number }>
+  > {
+    const prisma = getPrisma();
+    return prisma.region.findMany({
+      select: { id: true, city: true, centerLat: true, centerLng: true },
+    });
+  },
+
+  async findRecentReportByPhotoHash(
+    photoSha256: string,
+    since: Date,
+  ): Promise<{ id: string; reportCode: string } | null> {
+    const prisma = getPrisma();
+    return prisma.violationReport.findFirst({
+      where: {
+        photoSha256,
+        createdAt: { gte: since },
+      },
+      select: { id: true, reportCode: true },
+    });
+  },
+
+  async findCamerasByRegionForDistrictMatch(
+    regionId: string,
+  ): Promise<Array<{ district: string | null; lat: number; lng: number }>> {
+    const prisma = getPrisma();
+    return prisma.cctvCamera.findMany({
+      where: { regionId, isActive: true, district: { not: null } },
+      select: { district: true, lat: true, lng: true },
+    });
+  },
+
+  async findPublicTrackByCode(reportCode: string): Promise<{
+    reportCode: string;
+    status: ReportStatus;
+    regionCity: string;
+    address: string;
+    detectedCount: number;
+    createdAt: Date;
+    actionSubmittedAt: Date | null;
+    validatedAt: Date | null;
+    relocationSiteName: string | null;
+    timeline: Array<{
+      action: AuditAction;
+      toStatus: ReportStatus;
+      note: string | null;
+      createdAt: Date;
+    }>;
+  } | null> {
+    const prisma = getPrisma();
+    const row = await prisma.violationReport.findUnique({
+      where: { reportCode },
+      select: {
+        reportCode: true,
+        status: true,
+        address: true,
+        detectedCount: true,
+        createdAt: true,
+        actionSubmittedAt: true,
+        validatedAt: true,
+        region: { select: { city: true } },
+        relocationSite: { select: { name: true } },
+        auditLogs: {
+          orderBy: { createdAt: 'asc' },
+          select: {
+            action: true,
+            toStatus: true,
+            note: true,
+            createdAt: true,
+          },
+        },
+      },
+    });
+    if (!row) return null;
+    return {
+      reportCode: row.reportCode,
+      status: row.status as ReportStatus,
+      regionCity: row.region.city,
+      address: row.address,
+      detectedCount: row.detectedCount,
+      createdAt: row.createdAt,
+      actionSubmittedAt: row.actionSubmittedAt,
+      validatedAt: row.validatedAt,
+      relocationSiteName: row.relocationSite?.name ?? null,
+      timeline: row.auditLogs.map((log) => ({
+        action: log.action as AuditAction,
+        toStatus: log.toStatus as ReportStatus,
+        note: log.note,
+        createdAt: log.createdAt,
+      })),
+    };
+  },
+};
+
+export type PublicReportRepositoryPort = typeof PublicReportRepository;
 
 export const ReportRepository = {
   async findCameraById(cameraId: string): Promise<CameraLookupRecord | null> {
@@ -636,6 +752,10 @@ export const ReportRepository = {
             assignedTeamId: null,
             camera: { OR: districtConditions },
           },
+          {
+            assignedTeamId: null,
+            source: 'PUBLIC_REPORT',
+          },
         ],
       });
     } else {
@@ -647,6 +767,10 @@ export const ReportRepository = {
           camera: { district: { equals: query.district, mode: 'insensitive' } },
         });
       }
+    }
+
+    if (query.source) {
+      andConditions.push({ source: query.source });
     }
 
     if (query.status && query.status.length > 0) {
