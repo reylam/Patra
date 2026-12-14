@@ -267,3 +267,67 @@ export function resolvePublicTimelineRow(
 
   return { location, detectedTime, satpol, dinas };
 }
+
+export interface CropRect {
+  sx: number;
+  sy: number;
+  sw: number;
+  sh: number;
+}
+
+export interface RenderedRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Menghitung sub-area sumber video yang benar-benar tampak di viewfinder `object-cover`
+ * agar foto yang dijepret dan dikirim ke YOLO 100% sesuai layar yang dibidik pengguna.
+ */
+export function computeObjectCoverCrop(
+  srcW: number,
+  srcH: number,
+  viewW: number,
+  viewH: number,
+): CropRect {
+  if (srcW <= 0 || srcH <= 0 || viewW <= 0 || viewH <= 0) {
+    return { sx: 0, sy: 0, sw: Math.max(0, srcW), sh: Math.max(0, srcH) };
+  }
+  const srcAspect = srcW / srcH;
+  const viewAspect = viewW / viewH;
+  if (Math.abs(srcAspect - viewAspect) < 1e-4) {
+    return { sx: 0, sy: 0, sw: srcW, sh: srcH };
+  }
+  if (srcAspect > viewAspect) {
+    const sw = srcH * viewAspect;
+    return { sx: (srcW - sw) / 2, sy: 0, sw, sh: srcH };
+  }
+  const sh = srcW / viewAspect;
+  return { sx: 0, sy: (srcH - sh) / 2, sw: srcW, sh };
+}
+
+/**
+ * Menghitung posisi dan ukuran konten gambar sebenarnya di dalam elemen `<img>` `object-contain`
+ * agar overlay bounding box tidak meleset ke area letterbox/pillarbox di luar foto.
+ */
+export function computeObjectContainRect(
+  natW: number,
+  natH: number,
+  boxW: number,
+  boxH: number,
+): RenderedRect {
+  if (natW <= 0 || natH <= 0 || boxW <= 0 || boxH <= 0) {
+    return { x: 0, y: 0, width: Math.max(0, boxW), height: Math.max(0, boxH) };
+  }
+  const fitScale = Math.min(boxW / natW, boxH / natH);
+  const width = natW * fitScale;
+  const height = natH * fitScale;
+  return {
+    x: (boxW - width) / 2,
+    y: (boxH - height) / 2,
+    width,
+    height,
+  };
+}

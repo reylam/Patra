@@ -18,6 +18,7 @@ import {
   validateLiveDeviceLocation,
   type DeviceLocation,
 } from '@/lib/deviceLocation';
+import { computeObjectCoverCrop } from '@/lib/publicHelpers';
 import { cn } from '@/lib/utils';
 
 const JPEG_QUALITY = 0.88;
@@ -195,9 +196,12 @@ export default function PublicCameraCapture({
 
     const srcW = video.videoWidth;
     const srcH = video.videoHeight;
-    const scale = Math.min(1, MAX_CAPTURE_EDGE_PX / Math.max(srcW, srcH));
-    const dstW = Math.max(1, Math.round(srcW * scale));
-    const dstH = Math.max(1, Math.round(srcH * scale));
+    // Potong persis mengikuti area object-cover yang tampak di viewfinder agar deteksi hanya pada layar yang dibidik
+    const viewRect = video.getBoundingClientRect();
+    const crop = computeObjectCoverCrop(srcW, srcH, viewRect.width, viewRect.height);
+    const scale = Math.min(1, MAX_CAPTURE_EDGE_PX / Math.max(crop.sw, crop.sh));
+    const dstW = Math.max(1, Math.round(crop.sw * scale));
+    const dstH = Math.max(1, Math.round(crop.sh * scale));
 
     const canvas = document.createElement('canvas');
     canvas.width = dstW;
@@ -205,7 +209,7 @@ export default function PublicCameraCapture({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    ctx.drawImage(video, 0, 0, dstW, dstH);
+    ctx.drawImage(video, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, dstW, dstH);
     const lockedLoc = { ...geo.position };
     const capturedAt = Date.now();
     canvas.toBlob(
@@ -232,11 +236,11 @@ export default function PublicCameraCapture({
       role="dialog"
       aria-modal="true"
       aria-label="Kamera Laporan Warga PATRA"
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/85 p-3 backdrop-blur-sm sm:p-5"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/85 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1.25rem,calc(env(safe-area-inset-bottom)+1rem))] backdrop-blur-sm sm:p-5"
     >
-      <div className="flex max-h-[94vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-slate-700/70 bg-slate-950 text-white shadow-2xl">
+      <div className="flex max-h-[calc(100dvh-2.25rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-slate-700/70 bg-slate-950 text-white shadow-2xl">
         {/* Header Bar */}
-        <div className="flex items-center justify-between border-b border-slate-800 bg-[#002870] px-4 py-3 sm:px-5">
+        <div className="flex shrink-0 items-center justify-between border-b border-slate-800 bg-[#002870] px-4 py-3 sm:px-5">
           <div className="flex items-center gap-2.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/15">
               <Camera className="h-4 w-4 text-white" />
@@ -265,7 +269,7 @@ export default function PublicCameraCapture({
         </div>
 
         {/* Viewport / Preview */}
-        <div className="relative flex aspect-[4/3] w-full items-center justify-center bg-black sm:aspect-video">
+        <div className="relative flex min-h-0 shrink aspect-[4/3] w-full items-center justify-center overflow-hidden bg-black sm:aspect-video">
           <video
             ref={videoRef}
             playsInline
@@ -384,7 +388,7 @@ export default function PublicCameraCapture({
         </div>
 
         {/* Footer Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 bg-slate-900 px-4 py-3.5 sm:px-5">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-slate-800 bg-slate-900 px-4 pt-3.5 pb-[max(1rem,calc(env(safe-area-inset-bottom)+0.75rem))] sm:px-5 sm:py-3.5">
           {shot ? (
             <>
               <button

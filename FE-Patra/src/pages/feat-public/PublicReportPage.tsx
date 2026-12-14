@@ -25,6 +25,7 @@ import {
   validateLiveDeviceLocation,
   type DeviceLocation,
 } from '@/lib/deviceLocation';
+import { computeObjectContainRect } from '@/lib/publicHelpers';
 import {
   AUDIT_ACTION_LABELS,
   formatHeaderClock,
@@ -232,6 +233,11 @@ export default function PublicReportPage() {
       const rect = img.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
 
+      const natW = img.naturalWidth || draft.imageSize.width;
+      const natH = img.naturalHeight || draft.imageSize.height;
+      // Petakan ke area gambar aktual di dalam object-contain agar box tidak jatuh ke area hitam di luar foto
+      const content = computeObjectContainRect(natW, natH, rect.width, rect.height);
+
       const dpr = window.devicePixelRatio || 1;
       canvas.width = Math.round(rect.width * dpr);
       canvas.height = Math.round(rect.height * dpr);
@@ -242,10 +248,10 @@ export default function PublicReportPage() {
       ctx.clearRect(0, 0, rect.width, rect.height);
 
       for (const det of draft.detections) {
-        const x = det.bboxNorm.x1 * rect.width;
-        const y = det.bboxNorm.y1 * rect.height;
-        const w = (det.bboxNorm.x2 - det.bboxNorm.x1) * rect.width;
-        const h = (det.bboxNorm.y2 - det.bboxNorm.y1) * rect.height;
+        const x = content.x + det.bboxNorm.x1 * content.width;
+        const y = content.y + det.bboxNorm.y1 * content.height;
+        const w = (det.bboxNorm.x2 - det.bboxNorm.x1) * content.width;
+        const h = (det.bboxNorm.y2 - det.bboxNorm.y1) * content.height;
 
         ctx.lineWidth = 2.5;
         ctx.strokeStyle = '#043FA5';
@@ -255,8 +261,10 @@ export default function PublicReportPage() {
         ctx.font = '700 12px "Plus Jakarta Sans", system-ui, sans-serif';
         const labelW = ctx.measureText(label).width + 12;
         const labelH = 20;
-        const labelX = Math.min(Math.max(x, 0), Math.max(rect.width - labelW, 0));
-        const labelY = y - labelH >= 0 ? y - labelH : y;
+        const minLabelX = content.x;
+        const maxLabelX = Math.max(content.x, content.x + content.width - labelW);
+        const labelX = Math.min(Math.max(x, minLabelX), maxLabelX);
+        const labelY = y - labelH >= content.y ? y - labelH : y;
 
         ctx.fillStyle = '#043FA5';
         ctx.fillRect(labelX, labelY, labelW, labelH);
@@ -267,9 +275,13 @@ export default function PublicReportPage() {
     };
 
     drawBoxes();
+    img.addEventListener('load', drawBoxes);
     const observer = new ResizeObserver(drawBoxes);
     observer.observe(img);
-    return () => observer.disconnect();
+    return () => {
+      img.removeEventListener('load', drawBoxes);
+      observer.disconnect();
+    };
   }, [draft]);
 
   // Mini-map Leaflet konfirmasi koordinat GPS terkunci
@@ -491,7 +503,7 @@ export default function PublicReportPage() {
   };
 
   return (
-    <div className="relative flex min-h-[calc(100vh-4rem-48px)] flex-col justify-start overflow-x-clip bg-white px-4 py-8 sm:px-6 sm:py-10 lg:px-10">
+    <div className="relative flex min-h-[calc(100dvh-4rem-48px)] flex-col justify-start overflow-x-clip bg-white px-4 pt-8 pb-[max(5rem,calc(env(safe-area-inset-bottom)+3.5rem))] sm:px-6 sm:py-10 lg:px-10">
       <CityscapeBackdrop />
 
       <div className="relative z-10 mx-auto w-full max-w-5xl">

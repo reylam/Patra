@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   buildPublicAuditStages,
+  computeObjectContainRect,
+  computeObjectCoverCrop,
   containsPublicPhotoLeak,
   formatWibClockTime,
   normalizeCityParam,
@@ -272,4 +274,44 @@ test('resolvePublicTimelineRow memetakan keempat status laporan ke kolom Timelin
     text: 'Belum Tervalidasi',
     tone: 'danger',
   });
+});
+
+test('computeObjectCoverCrop memotong frame video sesuai rasio layar viewfinder object-cover', () => {
+  // Video 16:9 (1920x1080) di viewfinder 4:3 -> kiri & kanan terpotong simetris
+  const wide = computeObjectCoverCrop(1920, 1080, 400, 300);
+  assert.equal(wide.sy, 0);
+  assert.equal(wide.sh, 1080);
+  assert.equal(Math.round(wide.sw), 1440);
+  assert.equal(Math.round(wide.sx), 240);
+
+  // Video portrait HP (1080x1920) di viewfinder 4:3 -> atas & bawah terpotong simetris
+  const tall = computeObjectCoverCrop(1080, 1920, 400, 300);
+  assert.equal(tall.sx, 0);
+  assert.equal(tall.sw, 1080);
+  assert.equal(Math.round(tall.sh), 810);
+  assert.equal(Math.round(tall.sy), 555);
+
+  // Fallback aman saat ukuran viewfinder 0
+  assert.deepEqual(computeObjectCoverCrop(1280, 720, 0, 0), {
+    sx: 0,
+    sy: 0,
+    sw: 1280,
+    sh: 720,
+  });
+});
+
+test('computeObjectContainRect menghitung area foto aktual di dalam kotak object-contain', () => {
+  // Foto portrait 720x1280 di dalam container 360x340 -> ada pillarbox kiri/kanan
+  const portrait = computeObjectContainRect(720, 1280, 360, 340);
+  assert.equal(portrait.y, 0);
+  assert.equal(portrait.height, 340);
+  assert.ok(Math.abs(portrait.width - 191.25) < 0.01);
+  assert.ok(Math.abs(portrait.x - 84.375) < 0.01);
+
+  // Foto landscape 1280x720 di dalam container 360x340 -> ada letterbox atas/bawah
+  const landscape = computeObjectContainRect(1280, 720, 360, 340);
+  assert.equal(landscape.x, 0);
+  assert.equal(landscape.width, 360);
+  assert.ok(Math.abs(landscape.height - 202.5) < 0.01);
+  assert.ok(Math.abs(landscape.y - 68.75) < 0.01);
 });
