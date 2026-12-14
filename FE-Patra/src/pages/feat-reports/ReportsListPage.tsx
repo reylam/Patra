@@ -7,7 +7,9 @@ import {
   ArrowRight,
   Camera,
   FileText,
+  Layers,
   Search,
+  Users,
   Video,
   X,
 } from 'lucide-react';
@@ -28,6 +30,12 @@ import { cn } from '@/lib/utils';
 
 type FilterTab = 'ALL' | ReportStatus;
 type SourceFilter = 'ALL' | 'CCTV' | 'PUBLIC_REPORT';
+
+const SOURCE_OPTIONS: ReadonlyArray<{ id: SourceFilter; label: string; icon: typeof Video }> = [
+  { id: 'ALL', label: 'Semua', icon: Layers },
+  { id: 'CCTV', label: 'CCTV AI', icon: Video },
+  { id: 'PUBLIC_REPORT', label: 'Warga', icon: Users },
+];
 
 const PAGE_SIZE = 10;
 
@@ -123,6 +131,10 @@ export default function ReportsListPage() {
 
   const allReports = reportsQuery.data?.reports ?? [];
   const counts = useMemo(() => computeReportCounts(allReports), [allReports]);
+  const sourceCounts = useMemo<Record<SourceFilter, number>>(() => {
+    const publicCount = allReports.filter((r) => r.source === 'PUBLIC_REPORT').length;
+    return { ALL: allReports.length, CCTV: allReports.length - publicCount, PUBLIC_REPORT: publicCount };
+  }, [allReports]);
 
   const filteredReports = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -234,11 +246,14 @@ export default function ReportsListPage() {
       </section>
 
       {/* Toolbar Filter Status + Search (Mempertahankan data-tour untuk Walkthrough) */}
-      <div
-        data-tour="satpol-reports-filters"
-        className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
-      >
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <div data-tour="satpol-reports-filters" className="mb-4 space-y-2.5">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        {/* Filter Status: satu baris geser horizontal di mobile, wrap di desktop */}
+        <div
+          role="group"
+          aria-label="Filter status laporan"
+          className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:gap-2 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden"
+        >
           <button
             type="button"
             onClick={() => {
@@ -246,7 +261,7 @@ export default function ReportsListPage() {
               setPage(1);
             }}
             className={cn(
-              'rounded-full border px-3 py-1.5 text-[11px] font-semibold transition sm:px-3.5 sm:text-xs',
+              'shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-[11px] font-semibold transition sm:px-3.5 sm:text-xs',
               activeTab === 'ALL'
                 ? 'border-primary bg-primary text-white shadow-sm'
                 : 'border-accent/60 bg-white text-primary hover:bg-canvas',
@@ -262,7 +277,7 @@ export default function ReportsListPage() {
                 type="button"
                 onClick={() => handleToggleStatusFilter(card.status)}
                 className={cn(
-                  'rounded-full border px-2.5 py-1.5 text-[11px] font-semibold transition sm:px-3 sm:text-xs',
+                  'shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-[11px] font-semibold transition sm:px-3 sm:text-xs',
                   active
                     ? 'border-primary bg-primary text-white shadow-sm'
                     : 'border-accent/60 bg-white text-slate-600 hover:border-primary/40 hover:text-primary',
@@ -272,33 +287,6 @@ export default function ReportsListPage() {
               </button>
             );
           })}
-
-          {/* Filter Sumber Laporan: CCTV AI vs Laporan Warga */}
-          <span className="mx-1 hidden h-4 w-px bg-slate-200 sm:inline-block" />
-          {(
-            [
-              { id: 'ALL', label: 'Semua Sumber' },
-              { id: 'CCTV', label: 'CCTV AI' },
-              { id: 'PUBLIC_REPORT', label: 'Laporan Warga' },
-            ] as const
-          ).map((srcOpt) => (
-            <button
-              key={srcOpt.id}
-              type="button"
-              onClick={() => {
-                setSourceFilter(srcOpt.id);
-                setPage(1);
-              }}
-              className={cn(
-                'rounded-full border px-2.5 py-1.5 text-[11px] font-semibold transition sm:px-3 sm:text-xs',
-                sourceFilter === srcOpt.id
-                  ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
-                  : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-400 hover:text-emerald-700',
-              )}
-            >
-              {srcOpt.label}
-            </button>
-          ))}
         </div>
 
         <div className="relative w-full sm:w-72">
@@ -330,6 +318,53 @@ export default function ReportsListPage() {
               <X className="h-3.5 w-3.5" />
             </button>
           )}
+        </div>
+        </div>
+
+        {/* Filter Sumber Laporan (kelompok terpisah dari status): segmented control */}
+        <div className="flex items-center gap-2.5">
+          <span className="hidden shrink-0 text-[11px] font-semibold uppercase tracking-wider text-slate-400 sm:inline">
+            Sumber
+          </span>
+          <div
+            role="radiogroup"
+            aria-label="Filter sumber laporan"
+            className="grid w-full grid-cols-3 rounded-full border border-accent/60 bg-white p-0.5 shadow-sm sm:inline-grid sm:w-auto"
+          >
+            {SOURCE_OPTIONS.map((srcOpt) => {
+              const active = sourceFilter === srcOpt.id;
+              const Icon = srcOpt.icon;
+              return (
+                <button
+                  key={srcOpt.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => {
+                    setSourceFilter(srcOpt.id);
+                    setPage(1);
+                  }}
+                  className={cn(
+                    'flex min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1.5 text-[11px] font-semibold transition sm:px-3.5 sm:text-xs',
+                    active
+                      ? 'bg-primary text-white shadow-sm'
+                      : 'text-slate-500 hover:bg-canvas hover:text-primary',
+                  )}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{srcOpt.label}</span>
+                  <span
+                    className={cn(
+                      'rounded-full px-1.5 text-[10px] tabular-nums',
+                      active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500',
+                    )}
+                  >
+                    {sourceCounts[srcOpt.id]}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
