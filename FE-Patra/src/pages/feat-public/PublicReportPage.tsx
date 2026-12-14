@@ -74,6 +74,76 @@ function formatRemainingSec(seconds: number): string {
   return `${mm}:${ss}`;
 }
 
+const cameraStampFormatter = new Intl.DateTimeFormat('id-ID', {
+  timeZone: 'Asia/Jakarta',
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false,
+});
+
+// Cetak watermark timestamp + GPS setelah YOLO agar deteksi AI tetap melihat frame bersih
+function stampCameraWatermark(
+  img: HTMLImageElement,
+  capturedAtIso: string,
+  location: DeviceLocation,
+  fallbackBlob: Blob,
+): Promise<Blob> {
+  const w = img.naturalWidth;
+  const h = img.naturalHeight;
+  if (!w || !h) return Promise.resolve(fallbackBlob);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return Promise.resolve(fallbackBlob);
+
+  ctx.drawImage(img, 0, 0, w, h);
+
+  const stampTime = `${cameraStampFormatter.format(new Date(capturedAtIso))} WIB`;
+  const line1 = `PATRA LIVE • ${stampTime}`;
+  const line2 = `GPS ${formatCoordinate(location.lat, location.lon)} (${formatAccuracy(location.accuracy)})`;
+
+  const fontSize = Math.max(13, Math.round(Math.min(w, h) * 0.024));
+  const subFontSize = Math.max(11, Math.round(fontSize * 0.85));
+  const padX = Math.round(fontSize * 0.75);
+  const padY = Math.round(fontSize * 0.55);
+  const gap = Math.round(fontSize * 0.35);
+  const margin = Math.round(Math.min(w, h) * 0.025);
+
+  ctx.font = `700 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+  const w1 = ctx.measureText(line1).width;
+  ctx.font = `600 ${subFontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+  const w2 = ctx.measureText(line2).width;
+
+  const boxW = Math.min(w - margin * 2, Math.ceil(Math.max(w1, w2)) + padX * 2);
+  const boxH = fontSize + subFontSize + gap + padY * 2;
+  const x = margin;
+  const y = h - margin - boxH;
+
+  ctx.fillStyle = 'rgba(2, 6, 23, 0.74)';
+  ctx.fillRect(x, y, boxW, boxH);
+  ctx.fillStyle = '#38BDF8';
+  ctx.fillRect(x, y, 4, boxH);
+
+  ctx.textBaseline = 'top';
+  ctx.font = `700 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(line1, x + padX, y + padY, boxW - padX * 2);
+
+  ctx.font = `600 ${subFontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+  ctx.fillStyle = '#CBD5E1';
+  ctx.fillText(line2, x + padX, y + padY + fontSize + gap, boxW - padX * 2);
+
+  return new Promise((resolve) => {
+    canvas.toBlob((out) => resolve(out ?? fallbackBlob), 'image/jpeg', 0.88);
+  });
+}
+
 export default function PublicReportPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab: ReportTab =
@@ -289,9 +359,16 @@ export default function PublicReportPage() {
             : 'Model browser belum siap. Foto tetap akan diverifikasi AI di server.';
       }
 
+      const stampedBlob = await stampCameraWatermark(img, capturedAtIso, location, blob);
+      const stampedPreviewUrl =
+        stampedBlob === blob ? previewUrl : URL.createObjectURL(stampedBlob);
+      if (stampedPreviewUrl !== previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
+
       setDraft({
-        blob,
-        previewUrl,
+        blob: stampedBlob,
+        previewUrl: stampedPreviewUrl,
         imageSize: { width: img.naturalWidth, height: img.naturalHeight },
         location,
         capturedAtIso,

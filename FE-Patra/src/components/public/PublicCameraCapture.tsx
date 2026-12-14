@@ -36,6 +36,17 @@ interface PublicCameraCaptureProps {
   onClose: () => void;
 }
 
+const liveClockFormatter = new Intl.DateTimeFormat('id-ID', {
+  timeZone: 'Asia/Jakarta',
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false,
+});
+
 function cameraErrorMessage(err: unknown): string {
   const name = (err as { name?: string })?.name;
   if (name === 'NotAllowedError' || name === 'SecurityError') {
@@ -72,6 +83,7 @@ export default function PublicCameraCapture({
     blob: Blob;
     url: string;
     location: DeviceLocation;
+    capturedAt: number;
   } | null>(null);
 
   const stopStream = useCallback(() => {
@@ -80,7 +92,7 @@ export default function PublicCameraCapture({
   }, []);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNowTick(Date.now()), 2_000);
+    const timer = window.setInterval(() => setNowTick(Date.now()), 1_000);
     return () => window.clearInterval(timer);
   }, []);
 
@@ -195,11 +207,12 @@ export default function PublicCameraCapture({
 
     ctx.drawImage(video, 0, 0, dstW, dstH);
     const lockedLoc = { ...geo.position };
+    const capturedAt = Date.now();
     canvas.toBlob(
       (blob) => {
         if (!blob) return;
         const url = URL.createObjectURL(blob);
-        setShot({ blob, url, location: lockedLoc });
+        setShot({ blob, url, location: lockedLoc, capturedAt });
       },
       'image/jpeg',
       JPEG_QUALITY,
@@ -293,6 +306,21 @@ export default function PublicCameraCapture({
                 <RefreshCw className="h-3.5 w-3.5" />
                 <span>Coba Lagi</span>
               </button>
+            </div>
+          )}
+
+          {/* Live Camera Timestamp Overlay */}
+          {!error && (
+            <div className="pointer-events-none absolute left-3 top-3">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-950/75 px-3 py-1 font-mono text-[11px] font-semibold text-white shadow backdrop-blur-sm">
+                <span className="h-2 w-2 rounded-full bg-red-500" />
+                <span>
+                  {liveClockFormatter.format(
+                    new Date(shot ? shot.capturedAt : nowTick),
+                  )}{' '}
+                  WIB
+                </span>
+              </span>
             </div>
           )}
 

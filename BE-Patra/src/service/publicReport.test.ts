@@ -402,18 +402,18 @@ test('submitPublicReport alur normal membuat PUBLIC_REPORT + tracking aman tanpa
 });
 
 test('submitPublicReport menolak koordinat di luar wilayah layanan dan foto yang ditolak Gemini Vision', async () => {
-  // Failure 1: Di luar geofence (> 50 km dari region manapun)
+  // Failure 1: Di luar wilayah Indonesia -> ditolak OUT_OF_SERVICE_AREA
   const envOut = createInMemoryPublicEnv();
   const s1 = envOut.service.issueCaptureSession('127.0.0.1');
   await assert.rejects(
     () =>
       envOut.service.submitPublicReport({
         clientIp: '127.0.0.1',
-        file: fakeJpegFile('outside-geofence'),
+        file: fakeJpegFile('outside-indonesia'),
         payload: {
           captureToken: s1.captureToken,
-          lat: 1.5,
-          lng: 120.5,
+          lat: 35.68,
+          lng: 139.76,
           gpsAccuracyMeters: 22,
           capturedAt: '2026-12-14T13:59:55.000Z',
           detectedCount: 1,
@@ -422,6 +422,28 @@ test('submitPublicReport menolak koordinat di luar wilayah layanan dan foto yang
       }),
     (err: unknown) => err instanceof AppError && err.code === 'OUT_OF_SERVICE_AREA',
   );
+
+  // Fallback Indonesia luar radius 50 km (mis. Bandung) -> tetap diterima & dirutekan ke region terdekat
+  const envFallback = createInMemoryPublicEnv();
+  const sFallback = envFallback.service.issueCaptureSession('127.0.0.1');
+  const fbRes = await envFallback.service.submitPublicReport({
+    clientIp: '127.0.0.1',
+    file: fakeJpegFile('bandung-fallback'),
+    payload: {
+      captureToken: sFallback.captureToken,
+      lat: -6.9175,
+      lng: 107.6191,
+      gpsAccuracyMeters: 18,
+      capturedAt: '2026-12-14T13:59:55.000Z',
+      detectedCount: 1,
+      maxConfidence: 0.82,
+    },
+  });
+  assert.equal(fbRes.status, 'NEED_ACTION');
+  assert.equal(fbRes.regionCity, 'Kota Jakarta Pusat');
+  assert.match(fbRes.address, /Luar Radius/);
+  const fbTrack = await envFallback.service.trackPublicReport(fbRes.reportCode);
+  assert.match(fbTrack.timeline[0]?.note ?? '', /Luar radius 50 km/);
 
   // Failure 2: Gemini Vision menolak karena bukan pelanggaran PKL
   const envFp = createInMemoryPublicEnv({ aiStatus: 'REJECTED_FALSE_POSITIVE' });

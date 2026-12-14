@@ -66,6 +66,10 @@ function generatePublicReportCode(now = new Date()): string {
   return generateReportCode(now).replace(/^PTR-/, 'PUB-');
 }
 
+export function isWithinIndonesiaBounds(lat: number, lng: number): boolean {
+  return lat >= -11.2 && lat <= 6.2 && lng >= 94.8 && lng <= 141.2;
+}
+
 export function classifyLocationTrust(
   accuracyMeters: number,
 ): PublicLocationTrustLevel {
@@ -351,18 +355,24 @@ export function createPublicReportService(deps: PublicReportServiceDeps = {}) {
         }
       }
 
-      if (minDistanceMeters > MAX_REGION_DISTANCE_METERS) {
+      if (!isWithinIndonesiaBounds(payload.lat, payload.lng)) {
         throw new AppError(
           400,
           'OUT_OF_SERVICE_AREA',
-          'Koordinat GPS berada di luar cakupan wilayah layanan PATRA.',
+          'Koordinat GPS berada di luar wilayah Indonesia (cakupan layanan PATRA).',
         );
       }
 
+      const isOutsidePrimaryRadius = minDistanceMeters > MAX_REGION_DISTANCE_METERS;
+      const distanceToRegionKm = Math.round(minDistanceMeters / 1000);
+      const regionTag = isOutsidePrimaryRadius
+        ? `Luar Radius • ${nearestRegion.city}`
+        : nearestRegion.city;
+
       const notesTrimmed = payload.reporterNotes?.trim() || '';
       const formattedAddress = notesTrimmed
-        ? `Laporan Warga (${nearestRegion.city}) - ${notesTrimmed} (${payload.lat.toFixed(5)}, ${payload.lng.toFixed(5)})`
-        : `Laporan Warga (${nearestRegion.city}) · ${payload.lat.toFixed(5)}, ${payload.lng.toFixed(5)}`;
+        ? `Laporan Warga (${regionTag}) - ${notesTrimmed} (${payload.lat.toFixed(5)}, ${payload.lng.toFixed(5)})`
+        : `Laporan Warga (${regionTag}) · ${payload.lat.toFixed(5)}, ${payload.lng.toFixed(5)}`;
 
       const aiVerification = await aiVerifier.verifyPklSnapshot({
         imageBuffer: file.buffer,
@@ -469,13 +479,17 @@ export function createPublicReportService(deps: PublicReportServiceDeps = {}) {
           fromStatus: null,
           toStatus: 'NEED_ACTION',
           note: `Laporan warga diterima (GPS ±${Math.round(payload.gpsAccuracyMeters)} m · ${trustLevel}).${
-            notesTrimmed ? ` Catatan: ${notesTrimmed}` : ''
-          }`,
+            isOutsidePrimaryRadius
+              ? ` Luar radius 50 km (${distanceToRegionKm} km), dirutekan ke ${nearestRegion.city}.`
+              : ''
+          }${notesTrimmed ? ` Catatan: ${notesTrimmed}` : ''}`,
           metadata: {
             source: 'PUBLIC_REPORT',
             gpsAccuracyMeters: payload.gpsAccuracyMeters,
             locationTrustLevel: trustLevel,
             capturedAt: capturedDate.toISOString(),
+            outsidePrimaryRadius: isOutsidePrimaryRadius,
+            distanceToRegionKm,
             ...(aiVerification.status !== 'SKIPPED' ? { aiVerification } : {}),
           },
         },
