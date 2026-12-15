@@ -59,9 +59,9 @@ const DEFAULT_THRESHOLD_SEC = Number(
 /** Ambang deteksi mentah: lebih rendah agar track yang sudah ada tidak putus saat conf turun sesaat */
 const INFERENCE_CONF_THRESH = 0.25;
 /**
- * Ambang untuk MEMBUAT track baru (hysteresis). Model m7_y26_1039 (yolo26n 544x960,
- * 7 kelas confuser, 0% camera leakage, 114-img unseen mAP50 0.5706 / mAP50-95 0.3889):
- * conf 0.40 menghasilkan Precision 75.7% dengan ~45% lebih sedikit FP dibanding m5 (tetap disaring Gemini Layer 2).
+ * Ambang untuk MEMBUAT track baru (hysteresis). Model m9_y26_full (yolo26n 544x960,
+ * 7 kelas confuser, train+valid 1.104 gambar bersih cab8114, 131-img holdout mAP50 0.5786 / 0.5844):
+ * conf 0.40 menghasilkan Precision 72.8% (0 FP truk boks/mobil) dan tetap disaring Gemini Layer 2.
  */
 const TRACKER_BIRTH_CONF = 0.4;
 /** Inferensi hanya pada area ROI trotoar (+margin) agar PKL kecil tampil lebih besar */
