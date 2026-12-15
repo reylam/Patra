@@ -149,10 +149,15 @@ export function createApiDefaultRateLimiter() {
   });
 }
 
-export function createPublicReportRateLimiter() {
+export function createPublicReportRateLimiter(options?: {
+  isProduction?: boolean;
+  now?: () => number;
+}) {
+  const isProduction = options?.isProduction ?? process.env.NODE_ENV === 'production';
   return createRateLimiter({
-    windowMs: 15 * 60_000,
-    maxRequests: 5,
+    windowMs: 10 * 60_000,
+    maxRequests: isProduction ? 15 : 60,
     keyPrefix: 'public-report',
+    now: options?.now,
   });
 }

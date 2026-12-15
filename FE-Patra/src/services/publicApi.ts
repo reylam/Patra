@@ -1039,6 +1039,7 @@ export const publicApi = {
         reportCode: code,
         status: 'NEED_ACTION',
         regionCity: 'Kota Semarang',
+        satpolAgencyName: 'Satpol PP Kota Semarang',
         address: params.reporterNotes
           ? `Laporan Warga - ${params.reporterNotes} (${params.lat.toFixed(5)}, ${params.lng.toFixed(5)})`
           : `Laporan Warga · ${params.lat.toFixed(5)}, ${params.lng.toFixed(5)}`,

@@ -500,6 +500,8 @@ export function createPublicReportService(deps: PublicReportServiceDeps = {}) {
         reportCode: created.reportCode,
         status: created.status,
         regionCity: nearestRegion.city,
+        satpolAgencyName:
+          nearestRegion.satpolAgencyName ?? `Satpol PP ${nearestRegion.city}`,
         address: created.address,
         gpsAccuracyMeters: payload.gpsAccuracyMeters,
         locationTrustLevel: trustLevel,
