@@ -507,6 +507,7 @@ export default function PublicReportPage() {
     try {
       const res = await publicApi.trackPublicReport(clean);
       setTrackResult(res);
+      setTrackCodeInput('');
       setSearchParams({ tab: 'lacak', kode: clean });
     } catch (err) {
       setTrackResult(null);
@@ -1128,53 +1129,64 @@ export default function PublicReportPage() {
                         {trackResult.reportCode}
                       </p>
                       <p className="mt-0.5 text-xs font-semibold text-slate-700">
-                        {trackResult.regionCity} · {trackResult.address}
+                        {trackResult.address || trackResult.regionCity}
                       </p>
                       <p className="mt-1 text-[11px] text-slate-500">
                         Dilaporkan {formatWibDateTime(trackResult.createdAt)} ·{' '}
                         {trackResult.detectedCount} PKL
                       </p>
                     </div>
-                    <span
-                      className={cn(
-                        'rounded-full border px-3 py-1 text-xs font-bold',
-                        REPORT_STATUS_META[trackResult.status].badgeClass,
-                      )}
-                    >
-                      {REPORT_STATUS_META[trackResult.status].label}
-                    </span>
+                    {trackResult.status === 'VALIDATED' &&
+                    trackResult.relocationSiteName ? (
+                      <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs text-emerald-800">
+                        <span className="font-bold">Lokasi Relokasi Ditetapkan:</span>{' '}
+                        {trackResult.relocationSiteName}
+                      </div>
+                    ) : (
+                      <span
+                        className={cn(
+                          'rounded-full border px-3 py-1 text-xs font-bold',
+                          REPORT_STATUS_META[trackResult.status].badgeClass,
+                        )}
+                      >
+                        {REPORT_STATUS_META[trackResult.status].label}
+                      </span>
+                    )}
                   </div>
 
-                  {trackResult.relocationSiteName && (
-                    <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800">
-                      <span className="font-bold">Lokasi Relokasi Ditetapkan:</span>{' '}
-                      {trackResult.relocationSiteName}
-                    </div>
-                  )}
+                  {trackResult.relocationSiteName &&
+                    trackResult.status !== 'VALIDATED' && (
+                      <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800">
+                        <span className="font-bold">Lokasi Relokasi Ditetapkan:</span>{' '}
+                        {trackResult.relocationSiteName}
+                      </div>
+                    )}
 
                   <div>
                     <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
                       Riwayat Penanganan (Audit Trail SDG 16)
                     </h3>
-                    <ol className="mt-3 space-y-3 border-l-2 border-primary/40 pl-4">
-                      {trackResult.timeline.map((step, idx) => (
-                        <li key={`${step.createdAt}-${idx}`} className="relative text-xs">
-                          <span className="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full bg-primary" />
-                          <p className="font-bold text-primary">
-                            {AUDIT_ACTION_LABELS[step.action as AuditAction] ??
-                              step.action}
-                          </p>
-                          <p className="text-[11px] text-slate-500">
-                            {formatWibDateTime(step.createdAt)}
-                          </p>
-                          {step.note && (
-                            <p className="mt-0.5 text-[11px] text-slate-700">
-                              {step.note}
+                    <div className="mt-3 max-h-64 overflow-y-auto rounded-xl border border-slate-100 bg-[#F8FAFD]/50 py-3 pl-4 pr-3">
+                      <ol className="space-y-3 border-l-2 border-primary/40 pl-4">
+                        {trackResult.timeline.map((step, idx) => (
+                          <li key={`${step.createdAt}-${idx}`} className="relative text-xs">
+                            <span className="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full bg-primary" />
+                            <p className="font-bold text-primary">
+                              {AUDIT_ACTION_LABELS[step.action as AuditAction] ??
+                                step.action}
                             </p>
-                          )}
-                        </li>
-                      ))}
-                    </ol>
+                            <p className="text-[11px] text-slate-500">
+                              {formatWibDateTime(step.createdAt)}
+                            </p>
+                            {step.note && (
+                              <p className="mt-0.5 text-[11px] text-slate-700">
+                                {step.note}
+                              </p>
+                            )}
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
                   </div>
                 </div>
               )}
