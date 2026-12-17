@@ -6,6 +6,7 @@ export interface PublicCityItem {
   code: string;
   city: string;
   province: string;
+  satpolAgencyName?: string;
   centerLat: number;
   centerLng: number;
   defaultZoom: number;
@@ -87,6 +88,7 @@ export interface PublicReportSubmitResponseDto {
   reportCode: string;
   status: ReportStatus;
   regionCity: string;
+  satpolAgencyName?: string;
   address: string;
   gpsAccuracyMeters: number;
   locationTrustLevel: PublicLocationTrustLevel;

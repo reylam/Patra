@@ -7,6 +7,7 @@ export interface PublicRegionRecord {
   code: string;
   city: string;
   province: string;
+  satpolAgencyName?: string;
   centerLat: number;
   centerLng: number;
   defaultZoom: number;
@@ -74,6 +75,7 @@ export const PublicRepository = {
         code: true,
         city: true,
         province: true,
+        satpolAgencyName: true,
         centerLat: true,
         centerLng: true,
         defaultZoom: true,
@@ -96,6 +98,7 @@ export const PublicRepository = {
         code: true,
         city: true,
         province: true,
+        satpolAgencyName: true,
         centerLat: true,
         centerLng: true,
         defaultZoom: true,

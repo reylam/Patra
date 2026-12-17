@@ -4,7 +4,12 @@ import test from 'node:test';
 import express from 'express';
 import errorHandler from './errorHandler.js';
 import { isOriginAllowed, normalizeOrigin } from '../config/config.js';
-import { createRateLimiter, extractClientIp, securityHeaders } from './security.js';
+import {
+  createPublicReportRateLimiter,
+  createRateLimiter,
+  extractClientIp,
+  securityHeaders,
+} from './security.js';
 import photoUpload, {
   detectImageMimeFromMagicBytes,
   validateImageMagicBytes,
@@ -184,4 +189,56 @@ test('isOriginAllowed menormalkan trailing slash dan mendukung wildcard subdomai
   assert.equal(isOriginAllowed('http://patra-fe.vercel.app', allowed), false);
   assert.equal(isOriginAllowed('https://evil-vercel.app', allowed), false);
   assert.equal(isOriginAllowed('https://vercel.app', allowed), false);
+});
+
+test('createPublicReportRateLimiter memakai batas 15/10m di production, 60/10m di dev, dan pulih setelah window', async () => {
+  let clockMs = 2_000_000;
+
+  await withServer(
+    (app) => {
+      app.post(
+        '/pub-prod',
+        createPublicReportRateLimiter({ isProduction: true, now: () => clockMs }),
+        (_req, res) => res.json({ ok: true }),
+      );
+      app.post(
+        '/pub-dev',
+        createPublicReportRateLimiter({ isProduction: false, now: () => clockMs }),
+        (_req, res) => res.json({ ok: true }),
+      );
+    },
+    async (baseUrl) => {
+      for (let i = 0; i < 15; i++) {
+        const res = await fetch(`${baseUrl}/pub-prod`, {
+          method: 'POST',
+          headers: { 'x-forwarded-for': '203.0.113.77' },
+        });
+        assert.equal(res.status, 200);
+        assert.equal(res.headers.get('x-ratelimit-limit'), '15');
+      }
+
+      const blocked = await fetch(`${baseUrl}/pub-prod`, {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '203.0.113.77' },
+      });
+      assert.equal(blocked.status, 429);
+      assert.equal(((await blocked.json()) as any).error.code, 'RATE_LIMIT_EXCEEDED');
+
+      clockMs += 10 * 60_000 + 1;
+      const recovered = await fetch(`${baseUrl}/pub-prod`, {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '203.0.113.77' },
+      });
+      assert.equal(recovered.status, 200);
+
+      for (let i = 0; i < 10; i++) {
+        const devRes = await fetch(`${baseUrl}/pub-dev`, {
+          method: 'POST',
+          headers: { 'x-forwarded-for': '203.0.113.88' },
+        });
+        assert.equal(devRes.status, 200);
+        assert.equal(devRes.headers.get('x-ratelimit-limit'), '60');
+      }
+    },
+  );
 });

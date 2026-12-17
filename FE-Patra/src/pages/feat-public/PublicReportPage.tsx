@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import L from 'leaflet';
 import {
   AlertCircle,
+  Building2,
   Camera,
   Check,
   CheckCircle2,
@@ -14,14 +16,17 @@ import {
   RefreshCw,
   Search,
   Send,
+  ShieldAlert,
   Sparkles,
   Ticket,
+  X,
 } from 'lucide-react';
 import CityscapeBackdrop from '@/components/public/CityscapeBackdrop';
 import PublicCameraCapture from '@/components/public/PublicCameraCapture';
 import {
   formatAccuracy,
   formatCoordinate,
+  resolveNearestPublicRegion,
   validateLiveDeviceLocation,
   type DeviceLocation,
 } from '@/lib/deviceLocation';
@@ -170,6 +175,8 @@ export default function PublicReportPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [errorToastText, setErrorToastText] = useState<string | null>(null);
+  const [errorToastOpen, setErrorToastOpen] = useState(false);
   const [submittedResult, setSubmittedResult] =
     useState<PublicReportSubmitResponseDto | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
@@ -189,6 +196,13 @@ export default function PublicReportPage() {
   const miniMapContainerRef = useRef<HTMLDivElement | null>(null);
   const miniMapRef = useRef<L.Map | null>(null);
 
+  const citiesQuery = useQuery({
+    queryKey: ['public', 'cities'],
+    queryFn: () => publicApi.listCities(),
+    staleTime: 10 * 60_000,
+  });
+  const cities = useMemo(() => citiesQuery.data ?? [], [citiesQuery.data]);
+
   useEffect(() => {
     const id = window.setInterval(() => setClockText(formatHeaderClock()), 15_000);
     return () => window.clearInterval(id);
@@ -198,6 +212,34 @@ export default function PublicReportPage() {
   useEffect(() => {
     ensurePublicYoloSession().catch(() => {});
   }, []);
+
+  // Sinkronkan toast error meluncur halus dari kanan ke kiri di pojok kanan bawah
+  useEffect(() => {
+    if (submitError) {
+      setErrorToastText(submitError);
+      setErrorToastOpen(false);
+      let raf2 = 0;
+      const raf1 = window.requestAnimationFrame(() => {
+        raf2 = window.requestAnimationFrame(() => {
+          setErrorToastOpen(true);
+        });
+      });
+      const autoDismissId = window.setTimeout(() => {
+        setSubmitError(null);
+      }, 8000);
+      return () => {
+        window.cancelAnimationFrame(raf1);
+        if (raf2) window.cancelAnimationFrame(raf2);
+        window.clearTimeout(autoDismissId);
+      };
+    }
+
+    setErrorToastOpen(false);
+    const clearId = window.setTimeout(() => {
+      setErrorToastText(null);
+    }, 320);
+    return () => window.clearTimeout(clearId);
+  }, [submitError]);
 
   // Countdown captureToken TTL 90 detik
   useEffect(() => {
@@ -492,6 +534,15 @@ export default function PublicReportPage() {
     });
   }, [draft]);
 
+  const regionMatch = useMemo(() => {
+    if (!draft || cities.length === 0) return null;
+    return resolveNearestPublicRegion(draft.location.lat, draft.location.lon, cities);
+  }, [draft, cities]);
+
+  const isOutOfServiceArea = Boolean(
+    draft && cities.length > 0 && regionMatch && !regionMatch.matched,
+  );
+
   const handleCopyTicket = async (code: string) => {
     try {
       await navigator.clipboard.writeText(code);
@@ -566,13 +617,6 @@ export default function PublicReportPage() {
         {/* ================================================================ */}
         {activeTab === 'submit' && (
           <div key="tab-submit" className="animate-patra-page">
-            {submitError && (
-              <div className="mb-4 flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50/95 px-4 py-3 text-xs font-medium text-red-700 shadow-sm">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{submitError}</span>
-              </div>
-            )}
-
             {/* STEP 3: KONFIRMASI TIKET SUKSES */}
             {submittedResult ? (
               <div className="rounded-[28px] border border-accent/60 bg-white/95 p-6 shadow-[0_18px_48px_-18px_rgba(4,63,165,0.18)] backdrop-blur-sm sm:p-8">
@@ -604,7 +648,8 @@ export default function PublicReportPage() {
                     <p className="mt-2 text-xs text-slate-600">
                       Laporan Anda telah masuk secara real-time ke antrean{' '}
                       <span className="font-bold text-primary">
-                        Satpol PP {submittedResult.regionCity}
+                        {submittedResult.satpolAgencyName ||
+                          `Satpol PP ${submittedResult.regionCity}`}
                       </span>
                       .
                     </p>
@@ -778,6 +823,65 @@ export default function PublicReportPage() {
                           </div>
                         </div>
 
+                        {/* Indikator Visual Region & Satpol PP Tujuan (Otomatis dari GPS) */}
+                        {citiesQuery.isLoading ? (
+                          <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-[#F8FAFD] px-3.5 py-2.5 text-xs text-slate-500">
+                            <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+                            <span>Mencocokkan wilayah Satpol PP tujuan...</span>
+                          </div>
+                        ) : regionMatch?.matched ? (
+                          <div className="rounded-2xl border border-[#BBD4F5] bg-[#EEF4FC] px-3.5 py-2.5 text-xs">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex min-w-0 items-start gap-2">
+                                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#043FA5] text-white">
+                                  <Building2 className="h-3.5 w-3.5" />
+                                </span>
+                                <div className="min-w-0">
+                                  <p className="text-[10.5px] font-semibold text-primary/75">
+                                    Akan masuk ke wilayah tugas:
+                                  </p>
+                                  <p className="truncate font-extrabold text-primary">
+                                    {regionMatch.satpolAgencyName}
+                                  </p>
+                                  <p className="mt-0.5 text-[10.5px] text-slate-600">
+                                    {regionMatch.city.city}, {regionMatch.city.province}{' '}
+                                    ·{' '}
+                                    {(regionMatch.distanceMeters / 1000).toFixed(1)} km
+                                    dari pusat kota
+                                  </p>
+                                </div>
+                              </div>
+                              <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[9.5px] font-bold text-emerald-700">
+                                Auto GPS
+                              </span>
+                            </div>
+                          </div>
+                        ) : isOutOfServiceArea ? (
+                          <div className="rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
+                            <div className="flex items-start gap-2">
+                              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                              <div>
+                                <p className="font-bold">
+                                  Di Luar Wilayah Layanan PATRA
+                                </p>
+                                <p className="mt-0.5 text-[11px] leading-snug text-red-700">
+                                  Koordinat GPS berada &gt; 50 km dari wilayah layanan
+                                  terdaftar
+                                  {regionMatch &&
+                                  !regionMatch.matched &&
+                                  regionMatch.nearestCity &&
+                                  regionMatch.distanceMeters !== null
+                                    ? ` (terdekat: ${regionMatch.nearestCity.city}, ${(
+                                        regionMatch.distanceMeters / 1000
+                                      ).toFixed(1)} km)`
+                                    : ''}
+                                  .
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        ) : null}
+
                         <div>
                           <label
                             htmlFor="reporter-notes"
@@ -849,7 +953,9 @@ export default function PublicReportPage() {
 
                       <button
                         type="submit"
-                        disabled={submitting || sessionRemainingSec <= 0}
+                        disabled={
+                          submitting || sessionRemainingSec <= 0 || isOutOfServiceArea
+                        }
                         className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#043FA5] px-5 py-3 text-xs font-bold text-white shadow-md transition hover:bg-primary disabled:cursor-not-allowed disabled:bg-slate-300"
                       >
                         {submitting ? (
@@ -859,6 +965,8 @@ export default function PublicReportPage() {
                           </>
                         ) : sessionRemainingSec <= 0 ? (
                           <span>Sesi Kedaluwarsa — Jepret Ulang</span>
+                        ) : isOutOfServiceArea ? (
+                          <span>Lokasi di Luar Wilayah PATRA</span>
                         ) : (
                           <>
                             <Send className="h-4 w-4" />
@@ -1070,6 +1178,47 @@ export default function PublicReportPage() {
                   </div>
                 </div>
               )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="pointer-events-none fixed bottom-5 right-5 z-50 w-[min(calc(100vw-2rem),420px)]">
+        {errorToastText && (
+          <div
+            role="alert"
+            aria-live="assertive"
+            className={cn(
+              'pointer-events-auto relative overflow-hidden rounded-2xl border border-red-200/90 bg-white/95 p-4 shadow-[0_18px_42px_-12px_rgba(220,38,38,0.28)] backdrop-blur-md transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
+              errorToastOpen
+                ? 'translate-x-0 opacity-100'
+                : 'translate-x-[calc(100%+2rem)] opacity-0',
+            )}
+          >
+            <span
+              aria-hidden="true"
+              className="absolute inset-y-0 left-0 w-1 bg-red-500"
+            />
+            <div className="flex items-start gap-3 pl-1.5">
+              <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600 ring-1 ring-red-200/70">
+                <AlertCircle className="h-4 w-4" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-extrabold text-slate-900">
+                  Laporan Tidak Dapat Dikirim
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-red-700">
+                  {errorToastText}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSubmitError(null)}
+                aria-label="Tutup notifikasi error"
+                className="shrink-0 rounded-lg p-1 text-slate-400 transition hover:bg-red-50 hover:text-red-600"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
           </div>
         )}

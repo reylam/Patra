@@ -458,11 +458,23 @@ function mapRelocationSiteLookup(
 
 export const PublicReportRepository = {
   async findAllRegions(): Promise<
-    Array<{ id: string; city: string; centerLat: number; centerLng: number }>
+    Array<{
+      id: string;
+      city: string;
+      satpolAgencyName?: string;
+      centerLat: number;
+      centerLng: number;
+    }>
   > {
     const prisma = getPrisma();
     return prisma.region.findMany({
-      select: { id: true, city: true, centerLat: true, centerLng: true },
+      select: {
+        id: true,
+        city: true,
+        satpolAgencyName: true,
+        centerLat: true,
+        centerLng: true,
+      },
     });
   },
 
