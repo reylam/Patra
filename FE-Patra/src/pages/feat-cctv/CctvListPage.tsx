@@ -17,6 +17,7 @@ import { cctvApi } from '@/services/api';
 import { SatpolTopHeader } from '@/components/layout/SatpolLayout';
 import CameraThumbnail from '@/components/cctv/CameraThumbnail';
 import { PaginationEllipsisInput } from '@/components/ui/PaginationEllipsisInput';
+import { Skeleton } from '@/components/ui/Skeleton';
 import {
   buildCctvListSearchParams,
   buildCctvListUrl,
@@ -356,16 +357,23 @@ export default function CctvListPage() {
 
       {/* Loading State */}
       {camerasQuery.isLoading && (
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+        <div
+          role="status"
+          aria-label="Memuat daftar kamera CCTV"
+          className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3"
+        >
           {Array.from({ length: 6 }).map((_, idx) => (
             <div
               key={idx}
               className="overflow-hidden rounded-2xl border border-accent/40 bg-white shadow-sm"
             >
-              <div className="aspect-video animate-pulse bg-slate-200" />
-              <div className="space-y-2 bg-[#E9F1FD] p-3.5">
-                <div className="h-4 w-2/3 animate-pulse rounded bg-accent/50" />
-                <div className="h-3 w-1/2 animate-pulse rounded bg-accent/35" />
+              <Skeleton className="aspect-video w-full rounded-none" />
+              <div className="flex items-center justify-between gap-3 bg-[#E9F1FD]/65 px-4 py-3">
+                <div className="min-w-0 flex-1 space-y-2">
+                  <Skeleton className="h-4 w-3/4 rounded-md" />
+                  <Skeleton className="h-3 w-1/2 rounded-md opacity-80" />
+                </div>
+                <Skeleton className="h-7 w-16 shrink-0 rounded-full" />
               </div>
             </div>
           ))}

@@ -6,6 +6,7 @@ import publicFooterSceneryUrl from '@/assets/images/Public Footer 2.webp';
 import publicHeaderBgUrl from '@/assets/images/Public Header.webp';
 import CitySearchCombobox from '@/components/public/CitySearchCombobox';
 import Reveal from '@/components/ui/Reveal';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { useImagesReady } from '@/lib/imagePreloader';
 import { SatpolRadioOfficerSvg } from '@/components/reports/SatpolIllustrations';
 import { formatKpiSla } from '@/lib/dinasHelpers';
@@ -254,14 +255,18 @@ export default function PublicHomePage() {
                   </p>
                 </div>
 
-                <p
-                  className={cn(
-                    'mt-4 text-2xl font-extrabold tracking-tight tabular-nums sm:mt-5 sm:text-3xl',
-                    card.valueClass,
-                  )}
-                >
-                  {card.value}
-                </p>
+                {overviewQuery.isLoading ? (
+                  <Skeleton className="mt-4 h-8 w-20 rounded-lg sm:mt-5 sm:h-9 sm:w-24" />
+                ) : (
+                  <p
+                    className={cn(
+                      'mt-4 text-2xl font-extrabold tracking-tight tabular-nums sm:mt-5 sm:text-3xl',
+                      card.valueClass,
+                    )}
+                  >
+                    {card.value}
+                  </p>
+                )}
               </div>
               </Reveal>
             ))}

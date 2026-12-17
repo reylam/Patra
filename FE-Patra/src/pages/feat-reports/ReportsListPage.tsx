@@ -19,6 +19,7 @@ import { reportApi } from '@/services/api';
 import { SatpolTopHeader } from '@/components/layout/SatpolLayout';
 import { SatpolRadioOfficerSvg } from '@/components/reports/SatpolIllustrations';
 import { PaginationEllipsisInput } from '@/components/ui/PaginationEllipsisInput';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { formatWibDateTime } from '@/lib/formatters';
 import {
   buildPaginationItems,
@@ -370,12 +371,27 @@ export default function ReportsListPage() {
 
       {/* Loading */}
       {reportsQuery.isLoading && (
-        <div className="space-y-3">
+        <div role="status" aria-label="Memuat daftar laporan" className="space-y-3">
           {Array.from({ length: 5 }).map((_, i) => (
             <div
               key={i}
-              className="h-14 animate-pulse rounded-xl border border-accent/30 bg-white"
-            />
+              className="flex flex-col gap-3 rounded-2xl border border-accent/35 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                <Skeleton className="h-12 w-16 shrink-0 rounded-xl" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <Skeleton className="h-4 w-28 rounded-md" />
+                    <Skeleton className="h-4 w-16 rounded-full" />
+                  </div>
+                  <Skeleton className="h-3.5 w-4/5 max-w-md rounded-md opacity-80" />
+                </div>
+              </div>
+              <div className="flex items-center justify-between gap-3 sm:justify-end">
+                <Skeleton className="h-6 w-24 rounded-full" />
+                <Skeleton className="h-8 w-20 rounded-xl" />
+              </div>
+            </div>
           ))}
         </div>
       )}

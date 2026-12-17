@@ -16,6 +16,7 @@ import WalkthroughTriggerButton from '@/components/walkthrough/WalkthroughTrigge
 import CctvPlayerWithAI from '@/components/cctv/CctvPlayerWithAI';
 import CameraThumbnail from '@/components/cctv/CameraThumbnail';
 import { useToast } from '@/components/ui/Toast';
+import { Skeleton } from '@/components/ui/Skeleton';
 import {
   getSavedCctvListViewState,
   getUnavailableCameraIdsSnapshot,
@@ -317,9 +318,31 @@ export default function CctvLivePage() {
       </div>
 
       {cameraQuery.isLoading && (
-        <div className="space-y-4">
-          <div className="aspect-video w-full animate-pulse rounded-2xl bg-slate-200" />
-          <div className="h-12 w-full animate-pulse rounded-xl bg-slate-200" />
+        <div role="status" aria-label="Memuat pemantauan kamera CCTV" className="space-y-5">
+          <div className="overflow-hidden rounded-2xl border border-accent/40 bg-white shadow-sm">
+            <Skeleton className="aspect-video w-full rounded-none" />
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+              <div className="flex items-center gap-2">
+                <Skeleton className="h-9 w-28 rounded-xl" />
+                <Skeleton className="h-9 w-32 rounded-xl" />
+              </div>
+              <Skeleton className="h-9 w-36 rounded-xl" />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="overflow-hidden rounded-2xl border border-accent/40 bg-white shadow-sm"
+              >
+                <Skeleton className="aspect-video w-full rounded-none" />
+                <div className="space-y-1.5 p-3">
+                  <Skeleton className="h-3.5 w-3/4 rounded-md" />
+                  <Skeleton className="h-3 w-1/2 rounded-md opacity-75" />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

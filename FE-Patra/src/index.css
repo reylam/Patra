@@ -319,3 +319,28 @@ button:not(:disabled):active { transform: scale(0.985); }
   .animate-patra-bg,
   .animate-patra-overlay { animation: none; }
 }
+
+/* Shimmer skeleton ringan berpalet biru-slate PATRA */
+@keyframes patraShimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+.patra-skeleton {
+  background: linear-gradient(95deg, #e8effa 25%, #f6f9ff 50%, #e8effa 75%);
+  background-size: 220% 100%;
+  animation: patraShimmer 1.45s ease-in-out infinite;
+}
+.patra-skeleton-dark {
+  background: linear-gradient(
+    95deg,
+    rgba(255, 255, 255, 0.14) 25%,
+    rgba(255, 255, 255, 0.28) 50%,
+    rgba(255, 255, 255, 0.14) 75%
+  );
+  background-size: 220% 100%;
+  animation: patraShimmer 1.45s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .patra-skeleton,
+  .patra-skeleton-dark { animation: none; }
+}

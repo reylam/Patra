@@ -28,10 +28,14 @@ export default function PublicLayout() {
   const isGuidePage = location.pathname.startsWith('/panduan-pkl');
   const isCompactFooter = isMapPage || isTimelinePage || isGuidePage || isReportPage;
 
+  // Tutup menu mobile saat tur panduan dibuka
+  useEffect(() => {
+    if (isTourOpen) setMobileOpen(false);
+  }, [isTourOpen]);
+
   // Tutup menu mobile dan atur posisi gulir saat pindah halaman publik
   useEffect(() => {
     setMobileOpen(false);
-    if (isTourOpen) return;
 
     if (location.pathname === '/' && location.hash === '#alur-penataan') {
       const target = document.getElementById('alur-penataan');
@@ -42,7 +46,7 @@ export default function PublicLayout() {
     }
 
     window.scrollTo({ top: 0, behavior: 'auto' });
-  }, [location.pathname, location.hash, isTourOpen]);
+  }, [location.pathname, location.hash]);
 
   return (
     <div className="flex min-h-screen flex-col bg-white text-slate-900">
@@ -188,6 +192,7 @@ export default function PublicLayout() {
                 <WalkthroughTriggerButton
                   tourId="public"
                   label="Panduan"
+                  compactOnMobile={false}
                   className="w-full justify-center rounded-lg border-slate-200 shadow-none"
                 />
               </div>

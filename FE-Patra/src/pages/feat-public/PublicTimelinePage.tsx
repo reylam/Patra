@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
+import { AlertCircle, RefreshCw } from 'lucide-react';
+import { Skeleton } from '@/components/ui/Skeleton';
 import CityscapeBackdrop from '@/components/public/CityscapeBackdrop';
 import CitySearchCombobox from '@/components/public/CitySearchCombobox';
 import {
@@ -57,6 +58,7 @@ export default function PublicTimelinePage() {
 
       {/* Konten Utama */}
       <div className="relative z-10 mx-auto w-full max-w-6xl">
+        <div data-tour="public-timeline-table" className="rounded-3xl">
         {/* Filter Wilayah Ringkas (Kanan Atas di Atas Tabel) */}
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
           <p className="text-xs font-semibold text-slate-500">
@@ -73,8 +75,8 @@ export default function PublicTimelinePage() {
               isLoading={citiesQuery.isLoading}
               variant="pill"
               dropdownAlign="right"
-              placeholder={`Semua Wilayah (${cities.length || 17})`}
-              allLabel={`Semua Wilayah (${cities.length || 17})`}
+              placeholder={cities.length ? `Semua Wilayah (${cities.length})` : 'Semua Wilayah'}
+              allLabel={cities.length ? `Semua Wilayah (${cities.length})` : 'Semua Wilayah'}
               className="w-[215px] sm:w-[245px]"
             />
 
@@ -125,9 +127,35 @@ export default function PublicTimelinePage() {
 
           {/* Body Tabel dengan Scrollbar Biru PATRA */}
           {auditQuery.isLoading ? (
-            <div className="flex min-h-[280px] items-center justify-center gap-2.5 text-xs font-semibold text-primary">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Memuat rekam jejak real-time...</span>
+            <div
+              role="status"
+              aria-label="Memuat rekam jejak real-time"
+              className="divide-y divide-slate-100/80"
+            >
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className={cn(
+                    'px-5 py-4 sm:px-7 md:grid md:grid-cols-[1.65fr_0.95fr_1.15fr_1.15fr] md:items-center md:gap-4 md:px-8',
+                    idx % 2 === 1 ? 'bg-[#EAF2FC]/70' : 'bg-white',
+                  )}
+                >
+                  <div className="space-y-1.5">
+                    <Skeleton className="h-4 w-4/5 rounded-md" />
+                    <Skeleton className="h-3 w-1/2 rounded-md opacity-75" />
+                  </div>
+                  <div className="mt-2.5 flex items-center justify-between gap-2 md:mt-0 md:justify-center">
+                    <Skeleton className="h-3.5 w-24 rounded-md" />
+                    <Skeleton className="h-6 w-24 rounded-full md:hidden" />
+                  </div>
+                  <div className="hidden justify-center md:flex">
+                    <Skeleton className="h-6 w-28 rounded-full" />
+                  </div>
+                  <div className="hidden justify-center md:flex">
+                    <Skeleton className="h-6 w-28 rounded-full" />
+                  </div>
+                </div>
+              ))}
             </div>
           ) : auditQuery.isError ? (
             <div className="flex min-h-[260px] flex-col items-center justify-center gap-3 px-6 py-10 text-center">
@@ -246,6 +274,7 @@ export default function PublicTimelinePage() {
               })}
             </div>
           )}
+        </div>
         </div>
 
         {/* Keterangan Transparan di Atas Jalan Raya (Sesuai Mockup Public - Timeline.png) */}

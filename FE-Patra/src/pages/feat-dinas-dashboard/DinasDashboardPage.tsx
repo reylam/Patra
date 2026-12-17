@@ -23,7 +23,6 @@ import {
   Clock,
   Download,
   FileText,
-  Loader2,
   MapPin,
   Maximize2,
   RefreshCw,
@@ -32,6 +31,7 @@ import {
   X,
 } from 'lucide-react';
 import { DinasTopHeader } from '@/components/layout/DinasLayout';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuth } from '@/context/AuthContext';
 import { getUserScopeKey } from '@/lib/capacityHelpers';
 import { computeHotspotRadius, escapeHtml, formatKpiSla } from '@/lib/dinasHelpers';
@@ -396,10 +396,81 @@ export default function DinasDashboardPage() {
       <DinasTopHeader title="Dasbor Analitik" />
 
       {analyticsQuery.isLoading ? (
-        <div className="flex min-h-[420px] items-center justify-center rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
-          <div className="flex items-center gap-3 text-sm font-semibold text-primary">
-            <Loader2 className="h-5 w-5 animate-spin" />
-            <span>Memuat analitik penataan ruang publik...</span>
+        <div
+          role="status"
+          aria-label="Memuat analitik penataan ruang publik"
+          className="space-y-6 lg:space-y-8"
+        >
+          {/* Hero KPI Strategis Skeleton */}
+          <div className="rounded-[22px] bg-gradient-to-br from-[#6C9BE3] via-[#0E3F9E] to-[#062F86] p-5 sm:p-7">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="space-y-2">
+                <Skeleton tone="dark" className="h-7 w-56 rounded-lg sm:w-72" />
+                <Skeleton tone="dark" className="h-4 w-48 rounded-md opacity-80" />
+              </div>
+              <div className="flex items-center gap-2">
+                <Skeleton tone="dark" className="h-8 w-24 rounded-md" />
+                <Skeleton tone="dark" className="h-8 w-8 rounded-md" />
+              </div>
+            </div>
+            <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="rounded-lg border border-white/25 bg-white/10 p-3.5 sm:p-4"
+                >
+                  <Skeleton tone="dark" className="h-3.5 w-3/4 rounded-md" />
+                  <Skeleton tone="dark" className="mt-3 h-8 w-20 rounded-lg" />
+                  <Skeleton tone="dark" className="mt-2 h-2.5 w-2/3 rounded-md opacity-75" />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Rekap 3 Kartu Skeleton */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+            <Skeleton className="h-6 w-64 rounded-md" />
+            <Skeleton className="mt-2 h-3.5 w-52 rounded-md opacity-75" />
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3 lg:gap-7">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton key={i} className="h-24 w-full rounded-xl" />
+              ))}
+            </div>
+          </div>
+
+          {/* Kapasitas Lokasi Binaan + Peta Skeleton */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+            <div className="space-y-3 lg:col-span-3">
+              <Skeleton className="h-6 w-48 rounded-md" />
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="rounded-xl border border-slate-100 bg-white px-4 py-4 shadow-sm sm:px-6"
+                  >
+                    <Skeleton className="h-7 w-16 rounded-md" />
+                    <Skeleton className="mt-2 h-3.5 w-28 rounded-md opacity-75" />
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-2">
+              <Skeleton className="mx-auto h-4 w-44 rounded-md" />
+              <Skeleton className="mt-4 h-[260px] w-full rounded-xl" />
+            </div>
+          </div>
+
+          {/* Tren 30 Hari + Jam Rawan Skeleton */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.45fr_1fr]">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+              <Skeleton className="h-6 w-56 rounded-md" />
+              <Skeleton className="mt-4 h-[220px] w-full rounded-xl" />
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <Skeleton className="mx-auto h-4 w-36 rounded-md" />
+              <Skeleton className="mx-auto mt-3 h-8 w-28 rounded-lg" />
+              <Skeleton className="mt-5 h-[170px] w-full rounded-xl" />
+            </div>
           </div>
         </div>
       ) : analyticsQuery.isError || !data ? (

@@ -33,9 +33,9 @@ export const WALKTHROUGH_TOURS: Record<TourId, TourDefinition> = {
         target: 'public-nav',
         route: '/',
         category: 'NAVIGASI PUBLIK',
-        title: '4 Halaman Terbuka Portal PATRA',
+        title: '5 Menu Terbuka Portal PATRA',
         description:
-          'Jelajahi Beranda, direktori Zona Hijau 17 kota, Panduan PKL untuk relokasi resmi, serta halaman Tentang & Privasi langsung dari bilah navigasi.',
+          'Beranda, Peta Transparansi (Zona Hijau & Zona Terlarang), Panduan PKL, Timeline penindakan, dan Lapor PKL untuk warga. Halaman Tentang & Privasi ada di bagian bawah situs.',
         placement: 'bottom',
         padding: 8,
       },
@@ -46,7 +46,7 @@ export const WALKTHROUGH_TOURS: Record<TourId, TourDefinition> = {
         category: 'WILAYAH',
         title: 'Filter Wilayah per Kabupaten / Kota',
         description:
-          'Pilih salah satu dari 17 kota atau tampilkan semua wilayah untuk menyaring ringkasan kinerja serta sebaran Zona Hijau secara langsung.',
+          'Ketik atau pilih provinsi & kabupaten/kota yang tercakup PATRA, atau tampilkan semua wilayah, untuk menyaring ringkasan kinerja secara langsung.',
         placement: 'bottom',
         padding: 10,
       },
@@ -55,9 +55,9 @@ export const WALKTHROUGH_TOURS: Record<TourId, TourDefinition> = {
         target: 'public-demo-panel',
         route: '/',
         category: 'AKSES CEPAT',
-        title: 'Uji Portal Instansi 1-Klik',
+        title: 'Masuk Portal Petugas',
         description:
-          'Masuk langsung sebagai petugas Satpol PP atau Dinas UMKM untuk mencoba alur pemantauan CCTV AI, penindakan persuasif, hingga validasi relokasi.',
+          'Buka portal instansi untuk Satpol PP atau Dinas UMKM (tersedia akun demo 1-klik di halaman masuk) guna mencoba pemantauan CCTV AI, penindakan persuasif, dan validasi relokasi.',
         placement: 'left',
         padding: 8,
       },
@@ -76,10 +76,10 @@ export const WALKTHROUGH_TOURS: Record<TourId, TourDefinition> = {
         id: 'pub-green-zones',
         target: 'public-green-filters',
         route: '/zona-hijau',
-        category: 'ZONA HIJAU',
-        title: 'Direktori & Pencari Lokasi Binaan UMKM',
+        category: 'PETA TRANSPARANSI',
+        title: 'Zona Hijau, Zona Terlarang & Pelanggaran Aktif',
         description:
-          'Saring 36 Lokasi Binaan resmi berdasarkan kota, kategori dagangan, atau fasilitas pendukung (listrik, air bersih, toilet), lalu buka rute Google Maps.',
+          'Cari jalan, lokasi binaan, atau kota, lalu nyalakan/matikan 3 layer peta. Klik titik Zona Hijau untuk melihat kapasitas, kategori dagangan, fasilitas, dan rute Google Maps.',
         placement: 'bottom',
         padding: 8,
       },
@@ -95,11 +95,33 @@ export const WALKTHROUGH_TOURS: Record<TourId, TourDefinition> = {
         padding: 8,
       },
       {
+        id: 'pub-timeline',
+        target: 'public-timeline-table',
+        route: '/timeline',
+        category: 'TIMELINE',
+        title: 'Rekam Jejak Penindakan & Validasi',
+        description:
+          'Pantau catatan terbaru: lokasi & waktu PKL terdeteksi, kapan Satpol PP menindak, dan kapan Dinas UMKM memvalidasi. Saring per wilayah lewat pilihan kota di kanan atas.',
+        placement: 'bottom',
+        padding: 8,
+      },
+      {
+        id: 'pub-report',
+        target: 'public-report-tabs',
+        route: '/lapor',
+        category: 'LAPOR PKL',
+        title: 'Laporkan PKL & Lacak Tiket',
+        description:
+          'Buat Laporan: ambil foto langsung dari kamera dengan GPS aktif, AI memeriksa gerobak di browser, lalu laporan masuk ke antrean Satpol PP kota terkait. Simpan kodenya untuk dicek di tab Lacak Tiket.',
+        placement: 'bottom',
+        padding: 8,
+      },
+      {
         id: 'pub-privacy',
         target: 'public-privacy-matrix',
         route: '/tentang',
         category: 'TENTANG & PRIVASI',
-        title: 'Standar Privasi Data & Cakupan 17 Kota',
+        title: 'Standar Privasi Data & Cakupan Wilayah',
         description:
           'Lihat batasan tegas antara data publik terbuka dengan data operasional internal instansi yang terkunci per wilayah.',
         placement: 'top',
@@ -160,15 +182,16 @@ export const WALKTHROUGH_TOURS: Record<TourId, TourDefinition> = {
         target: 'satpol-reports-filters',
         route: '/satpol/laporan',
         category: 'REPORTS & ACTIONS',
-        title: 'Antrean Penindakan & Bukti Lapangan',
+        title: 'Saring per Status & Sumber Laporan',
         description:
-          'Saring laporan yang perlu ditindak atau direvisi, lalu buka detail laporan untuk mengunggah foto After dan mengajukan relokasi ke Dinas UMKM.',
+          'Baris atas menyaring status (Pelanggaran Aktif, Menunggu Validasi, Perlu Revisi, Selesai). Baris Sumber memisahkan deteksi CCTV AI dari laporan Warga beserta jumlahnya. Buka laporan untuk mengunggah foto After dan mengajukan relokasi ke Dinas UMKM.',
         placement: 'bottom',
         padding: 10,
       },
       {
         id: 'sp-bell',
         target: 'satpol-header-bell',
+        route: '/satpol/laporan',
         category: 'NOTIFIKASI',
         title: 'Peringatan Cepat Laporan Aktif',
         description:
@@ -189,7 +212,7 @@ export const WALKTHROUGH_TOURS: Record<TourId, TourDefinition> = {
         category: 'AI VISION 1 FPS',
         title: 'Stream HLS Live, Deteksi PKL & ROI Trotoar',
         description:
-          'Inferensi YOLO ONNX berjalan langsung di browser (WebGPU/WASM). Anda dapat menggambar poligon ROI trotoar kustom atau langsung merekam bukti pelanggaran.',
+          'Inferensi YOLO ONNX berjalan langsung di browser (WebGPU/WASM) dengan verifikasi Gemini Layer 2. Anda dapat menggambar poligon ROI trotoar kustom atau langsung merekam bukti pelanggaran.',
         placement: 'bottom',
         padding: 8,
       },
@@ -227,9 +250,20 @@ export const WALKTHROUGH_TOURS: Record<TourId, TourDefinition> = {
         category: 'KPI STRATEGIS',
         title: '4 Indikator Kinerja Penataan Kota',
         description:
-          'Ringkasan total laporan masuk, tingkat validasi lintas instansi, rata-rata SLA respons lapangan, serta jumlah arahan relokasi yang telah diterbitkan.',
+          'Ringkasan total laporan masuk, tingkat validasi lintas instansi, rata-rata SLA respons lapangan, arahan relokasi, serta ekspor laporan PDF dan CSV.',
         placement: 'bottom',
         padding: 10,
+      },
+      {
+        id: 'dn-planning',
+        target: 'dinas-planning-map',
+        route: '/dinas/dashboard',
+        category: 'EVALUASI SPASIAL',
+        title: 'Kapasitas Lokasi Binaan & Peta Penataan',
+        description:
+          'Pantau total kapasitas, slot terisi, antrean validasi, dan sisa slot selter UMKM, lalu evaluasi sebaran hotspot pelanggaran terhadap Lokasi Binaan di peta interaktif.',
+        placement: 'top',
+        padding: 8,
       },
       {
         id: 'dn-charts',
@@ -243,24 +277,13 @@ export const WALKTHROUGH_TOURS: Record<TourId, TourDefinition> = {
         padding: 8,
       },
       {
-        id: 'dn-planning',
-        target: 'dinas-planning-map',
-        route: '/dinas/dashboard',
-        category: 'EVALUASI SPASIAL',
-        title: 'Top 5 Ruas Rawan & Peta Penataan Relokasi',
-        description:
-          'Bandingkan ruas jalan dengan kepadatan pelanggaran tertinggi terhadap sebaran Lokasi Binaan resmi untuk merencanakan kapasitas selter baru.',
-        placement: 'top',
-        padding: 8,
-      },
-      {
         id: 'dn-validation',
         target: 'dinas-validation-panel',
         route: '/dinas/validasi',
         category: 'VALIDASI LAPORAN',
         title: 'Antrean Verifikasi Before vs After',
         description:
-          'Tinjau laporan masuk dan pengajuan relokasi, setujui atau minta revisi dengan alasan terstruktur, lalu terbitkan Berita Acara PDF 1 halaman.',
+          'Laporan (dari CCTV AI maupun warga) masuk ke sini setelah Satpol PP mengunggah bukti tindakan. Bandingkan foto Before vs After, setujui atau minta revisi dengan alasan terstruktur, lalu terbitkan Berita Acara PDF 1 halaman.',
         placement: 'bottom',
         padding: 8,
       },

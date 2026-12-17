@@ -23,6 +23,7 @@ import {
 } from '@/lib/formatters';
 import { toLeafletPolygonLatLngs } from '@/lib/publicHelpers';
 import { buildGoogleMapsRouteUrl } from '@/lib/reportHelpers';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { publicApi } from '@/services/publicApi';
 import { cn } from '@/lib/utils';
 
@@ -768,9 +769,21 @@ export default function PublicGreenZonesPage() {
           {/* List Kartu Lokasi Binaan */}
           <div className="patra-blue-scroll flex-1 divide-y divide-slate-100 overflow-y-auto">
             {mapQuery.isLoading ? (
-              <div className="flex items-center justify-center gap-2 py-12 text-xs text-slate-500">
-                <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
-                <span>Memuat lokasi binaan...</span>
+              <div role="status" aria-label="Memuat lokasi binaan" className="divide-y divide-slate-100">
+                {Array.from({ length: 4 }).map((_, idx) => (
+                  <div key={idx} className="space-y-2.5 px-4 py-3.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <Skeleton className="h-4 w-3/5 rounded-md" />
+                      <Skeleton className="h-5 w-16 rounded-full" />
+                    </div>
+                    <Skeleton className="h-3 w-4/5 rounded-md opacity-80" />
+                    <Skeleton className="h-1.5 w-full rounded-full" />
+                    <div className="flex items-center gap-1.5 pt-0.5">
+                      <Skeleton className="h-5 w-16 rounded-full" />
+                      <Skeleton className="h-5 w-20 rounded-full" />
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : filteredSites.length === 0 ? (
               <div className="px-4 py-10 text-center text-xs text-slate-500">

@@ -6,9 +6,9 @@ import {
   Route,
   Routes,
 } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import ErrorBoundary from '@/components/ui/ErrorBoundary';
+import { FullPageSkeleton } from '@/components/ui/Skeleton';
 import { ToastProvider } from '@/components/ui/Toast';
 import { WalkthroughProvider } from '@/components/walkthrough/WalkthroughContext';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
@@ -82,14 +82,7 @@ const queryClient = new QueryClient({
 });
 
 function FullPageLoader() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-canvas">
-      <div className="flex items-center gap-3 rounded-2xl border border-accent/60 bg-white px-5 py-3.5 text-sm font-semibold text-primary shadow-sm">
-        <Loader2 className="h-4 w-4 animate-spin" />
-        <span>Memuat halaman PATRA...</span>
-      </div>
-    </div>
-  );
+  return <FullPageSkeleton />;
 }
 
 function RequireRole({

@@ -518,7 +518,7 @@ export default function PublicReportPage() {
             </p>
           </div>
 
-          <div className="relative inline-grid shrink-0 grid-cols-2 rounded-full border border-accent/70 bg-white/90 p-1 shadow-sm backdrop-blur-sm">
+          <div data-tour="public-report-tabs" className="relative inline-grid shrink-0 grid-cols-2 rounded-full border border-accent/70 bg-white/90 p-1 shadow-sm backdrop-blur-sm">
             <span
               aria-hidden="true"
               className={cn(

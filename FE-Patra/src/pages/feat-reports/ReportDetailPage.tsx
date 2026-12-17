@@ -26,6 +26,7 @@ import {
   X,
 } from 'lucide-react';
 import { reportApi } from '@/services/api';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuth } from '@/context/AuthContext';
 import {
   SatpolConcernedOfficerSvg,
@@ -632,10 +633,36 @@ export default function ReportDetailPage() {
   // ============================================================================
   if (reportQuery.isLoading) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8">
+      <div
+        role="status"
+        aria-label="Memuat detail laporan"
+        className="mx-auto max-w-7xl px-4 py-6 sm:px-8"
+      >
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <Skeleton className="h-9 w-40 rounded-full" />
+          <Skeleton className="h-7 w-28 rounded-full" />
+        </div>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="h-[520px] animate-pulse rounded-3xl bg-[#E9F1FD] lg:col-span-6" />
-          <div className="h-[520px] animate-pulse rounded-3xl bg-white lg:col-span-6" />
+          <div className="space-y-4 rounded-3xl border border-accent/40 bg-[#E9F1FD]/60 p-5 lg:col-span-6">
+            <Skeleton className="aspect-video w-full rounded-2xl" />
+            <div className="space-y-2.5 pt-1">
+              <Skeleton className="h-5 w-44 rounded-md" />
+              <Skeleton className="h-3.5 w-4/5 rounded-md" />
+              <Skeleton className="h-3.5 w-3/5 rounded-md opacity-80" />
+            </div>
+            <div className="grid grid-cols-2 gap-3 pt-2">
+              <Skeleton className="h-16 w-full rounded-xl" />
+              <Skeleton className="h-16 w-full rounded-xl" />
+            </div>
+          </div>
+          <div className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-6">
+            <Skeleton className="h-6 w-48 rounded-md" />
+            <Skeleton className="h-3.5 w-3/4 rounded-md opacity-80" />
+            <Skeleton className="h-44 w-full rounded-2xl" />
+            <Skeleton className="h-11 w-full rounded-xl" />
+            <Skeleton className="h-24 w-full rounded-xl" />
+            <Skeleton className="h-11 w-full rounded-xl" />
+          </div>
         </div>
       </div>
     );

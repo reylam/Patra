@@ -8,13 +8,13 @@ import {
   Clock,
   Compass,
   FileText,
-  Loader2,
   Search,
   Timer,
   X,
 } from 'lucide-react';
 import { DinasTopHeader } from '@/components/layout/DinasLayout';
 import { PaginationEllipsisInput } from '@/components/ui/PaginationEllipsisInput';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuth } from '@/context/AuthContext';
 import { getUserScopeKey } from '@/lib/capacityHelpers';
 import {
@@ -280,9 +280,25 @@ export default function ValidationListPage() {
           )}
         >
           {reportsQuery.isLoading ? (
-            <div className="flex min-h-[280px] items-center justify-center gap-3 text-sm font-semibold text-primary">
-              <Loader2 className="h-5 w-5 animate-spin" />
-              <span>Memuat daftar laporan validasi...</span>
+            <div role="status" aria-label="Memuat daftar laporan validasi" className="divide-y divide-slate-100">
+              {Array.from({ length: 5 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="flex flex-col gap-3 py-4 md:flex-row md:items-center md:justify-between md:gap-4"
+                >
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="flex items-center gap-2">
+                      <Skeleton className="h-4 w-28 rounded-md" />
+                      <Skeleton className="h-5 w-20 rounded-full" />
+                    </div>
+                    <Skeleton className="h-3.5 w-3/4 max-w-md rounded-md opacity-80" />
+                  </div>
+                  <div className="flex items-center justify-between gap-3 md:justify-end">
+                    <Skeleton className="h-6 w-24 rounded-full" />
+                    <Skeleton className="h-8 w-24 rounded-xl" />
+                  </div>
+                </div>
+              ))}
             </div>
           ) : reportsQuery.isError ? (
             <div className="py-12 text-center">

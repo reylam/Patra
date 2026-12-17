@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { DinasTopHeader } from '@/components/layout/DinasLayout';
 import PhotoLightboxModal from '@/components/ui/PhotoLightboxModal';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/context/AuthContext';
 import { ApiError } from '@/lib/apiClient';
@@ -219,12 +220,44 @@ export default function ValidationSplitPage() {
 
   if (reportQuery.isLoading) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      <div
+        role="status"
+        aria-label="Memuat berkas perbandingan Before-After"
+        className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8"
+      >
         <DinasTopHeader />
-        <div className="flex min-h-[360px] items-center justify-center rounded-3xl border border-slate-200 bg-white">
-          <div className="flex items-center gap-3 text-sm font-semibold text-primary">
-            <Loader2 className="h-5 w-5 animate-spin" />
-            <span>Memuat berkas perbandingan Before-After...</span>
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="space-y-2">
+              <Skeleton className="h-5 w-40 rounded-md" />
+              <Skeleton className="h-3.5 w-64 rounded-md opacity-80" />
+            </div>
+            <Skeleton className="h-8 w-32 rounded-full" />
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            {Array.from({ length: 2 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"
+              >
+                <div className="flex items-center justify-between">
+                  <Skeleton className="h-5 w-32 rounded-md" />
+                  <Skeleton className="h-5 w-20 rounded-full" />
+                </div>
+                <Skeleton className="mt-4 aspect-[4/3] w-full rounded-2xl" />
+                <Skeleton className="mt-4 h-3.5 w-2/3 rounded-md" />
+              </div>
+            ))}
+          </div>
+
+          <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+            <Skeleton className="h-5 w-48 rounded-md" />
+            <Skeleton className="mt-4 h-24 w-full rounded-2xl" />
+            <div className="mt-4 flex justify-end gap-3">
+              <Skeleton className="h-10 w-32 rounded-xl" />
+              <Skeleton className="h-10 w-36 rounded-xl" />
+            </div>
           </div>
         </div>
       </div>

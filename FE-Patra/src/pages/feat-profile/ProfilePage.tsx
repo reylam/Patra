@@ -8,6 +8,7 @@ import { dinasReportApi } from '@/services/dinasApi';
 import { SatpolTopHeader } from '@/components/layout/SatpolLayout';
 import { DinasTopHeader } from '@/components/layout/DinasLayout';
 import { useToast } from '@/components/ui/Toast';
+import { Skeleton } from '@/components/ui/Skeleton';
 import {
   formatFullIndonesianPhone,
   formatIndonesianLocalPhone,
@@ -523,12 +524,18 @@ export default function ProfilePage() {
             </div>
 
             {reportsQuery.isLoading && (
-              <div className="space-y-3 py-2">
+              <div role="status" aria-label="Memuat riwayat laporan" className="space-y-3 py-2">
                 {Array.from({ length: 3 }).map((_, idx) => (
                   <div
                     key={idx}
-                    className="h-14 animate-pulse rounded-xl bg-slate-100"
-                  />
+                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-canvas/50 px-3.5 py-3"
+                  >
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <Skeleton className="h-3.5 w-32 rounded-md" />
+                      <Skeleton className="h-3 w-3/4 rounded-md opacity-80" />
+                    </div>
+                    <Skeleton className="h-6 w-20 shrink-0 rounded-full" />
+                  </div>
                 ))}
               </div>
             )}

@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { DinasTopHeader } from '@/components/layout/DinasLayout';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/context/AuthContext';
 import { ApiError } from '@/lib/apiClient';
@@ -501,9 +502,36 @@ export default function RelocationSitesPage() {
           </div>
 
           {sitesQuery.isLoading ? (
-            <div className="flex min-h-[260px] items-center justify-center gap-3 text-sm font-semibold text-primary">
-              <Loader2 className="h-5 w-5 animate-spin" />
-              <span>Memuat data lokasi binaan...</span>
+            <div
+              role="status"
+              aria-label="Memuat data lokasi binaan"
+              className="mt-4 space-y-4"
+            >
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex-1 space-y-2">
+                      <Skeleton className="h-4 w-3/4 rounded-md" />
+                      <Skeleton className="h-3 w-1/2 rounded-md opacity-75" />
+                    </div>
+                    <Skeleton className="h-5 w-16 rounded-full" />
+                  </div>
+                  <Skeleton className="mt-3.5 h-2 w-full rounded-full" />
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <div className="flex gap-1.5">
+                      <Skeleton className="h-5 w-14 rounded-full" />
+                      <Skeleton className="h-5 w-16 rounded-full" />
+                    </div>
+                    <div className="flex gap-1.5">
+                      <Skeleton className="h-7 w-7 rounded-lg" />
+                      <Skeleton className="h-7 w-7 rounded-lg" />
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           ) : filteredSites.length === 0 ? (
             <div className="mt-4 rounded-2xl border border-dashed border-slate-300/80 bg-white/80 px-5 py-12 text-center">

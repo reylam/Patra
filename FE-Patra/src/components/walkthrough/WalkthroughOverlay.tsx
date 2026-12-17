@@ -40,24 +40,41 @@ function findVisibleTarget(selectorValue: string): HTMLElement | null {
   return null;
 }
 
-function measureSpotlight(el: HTMLElement, padding: number): SpotlightRect {
+function isFixedOrSticky(el: HTMLElement): boolean {
+  let cur: HTMLElement | null = el;
+  while (cur && cur !== document.body) {
+    const pos = window.getComputedStyle(cur).position;
+    if (pos === 'fixed' || pos === 'sticky') return true;
+    cur = cur.parentElement;
+  }
+  return false;
+}
+
+function measureSpotlight(el: HTMLElement, padding: number): SpotlightRect | null {
   const r = el.getBoundingClientRect();
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  if (r.width <= 0 || r.height <= 0) return null;
+  if (r.bottom <= 0 || r.top >= vh || r.right <= 0 || r.left >= vw) return null;
+
   const computedRadius = Number.parseFloat(window.getComputedStyle(el).borderRadius || '16');
   const radius = Number.isFinite(computedRadius)
     ? Math.min(28, Math.max(12, computedRadius + 2))
     : 16;
 
-  // Batasi tinggi spotlight bila target sangat tinggi agar konteks tetap rapi di viewport
+  // Batasi spotlight dalam viewport bila target sangat tinggi agar konteks tetap rapi
   const top = Math.max(8, r.top - padding);
   const left = Math.max(8, r.left - padding);
-  const right = Math.min(window.innerWidth - 8, r.right + padding);
-  const bottom = Math.min(window.innerHeight - 8, r.bottom + padding);
+  const right = Math.min(vw - 8, r.right + padding);
+  const bottom = Math.min(vh - 8, r.bottom + padding);
+
+  if (right - left < 8 || bottom - top < 8) return null;
 
   return {
     top,
     left,
-    width: Math.max(32, right - left),
-    height: Math.max(32, bottom - top),
+    width: right - left,
+    height: bottom - top,
     radius,
   };
 }
@@ -135,18 +152,22 @@ export default function WalkthroughOverlay() {
   const maskId = useId().replace(/:/g, '');
 
   const [spot, setSpot] = useState<SpotlightRect | null>(null);
+  const [animateSpot, setAnimateSpot] = useState(true);
+  const [viewportTick, setViewportTick] = useState(0);
   const [popoverCoords, setPopoverCoords] = useState<PopoverCoords>({
     top: 80,
     left: 24,
   });
   const cardRef = useRef<HTMLDivElement | null>(null);
   const scrolledStepRef = useRef<string | null>(null);
+  const prevPathRef = useRef<string>(location.pathname);
 
   // Cari elemen target (tunggu lazy route/data selesai render) & sinkronkan posisi secara presisi
   useEffect(() => {
     if (!isOpen || !currentStep) {
       setSpot(null);
       scrolledStepRef.current = null;
+      prevPathRef.current = location.pathname;
       return;
     }
 
@@ -163,15 +184,36 @@ export default function WalkthroughOverlay() {
       return;
     }
 
+    if (prevPathRef.current !== location.pathname) {
+      prevPathRef.current = location.pathname;
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+
     const padding = currentStep.padding ?? 8;
+    setAnimateSpot(true);
+    settleTimers.push(window.setTimeout(() => setAnimateSpot(false), 360));
 
     const updateRect = () => {
       if (cancelled || !trackedEl) return;
       if (!document.body.contains(trackedEl)) {
         trackedEl = findVisibleTarget(currentStep.target);
-        if (!trackedEl) return;
+        if (!trackedEl) {
+          setSpot(null);
+          return;
+        }
       }
       setSpot(measureSpotlight(trackedEl, padding));
+    };
+
+    const handleScroll = () => {
+      setAnimateSpot(false);
+      updateRect();
+    };
+
+    const handleResize = () => {
+      setAnimateSpot(false);
+      updateRect();
+      setViewportTick((n) => n + 1);
     };
 
     const locate = () => {
@@ -180,13 +222,13 @@ export default function WalkthroughOverlay() {
       if (el) {
         trackedEl = el;
         const rect = el.getBoundingClientRect();
-        const isInHeader = Boolean(el.closest('header'));
-        const topSafe = isInHeader ? 8 : 84;
+        const fixedOrSticky = isFixedOrSticky(el);
+        const topSafe = fixedOrSticky ? 8 : 84;
         const outOfView =
           rect.top < topSafe || rect.bottom > window.innerHeight - 36;
         const stepKey = `${activeTour?.id}:${currentStep.id}`;
 
-        if (!isInHeader && outOfView && scrolledStepRef.current !== stepKey) {
+        if (!fixedOrSticky && outOfView && scrolledStepRef.current !== stepKey) {
           scrolledStepRef.current = stepKey;
           const isTall = rect.height > window.innerHeight - 200;
           if (isTall) {
@@ -199,9 +241,11 @@ export default function WalkthroughOverlay() {
               inline: 'nearest',
             });
           }
-          settleTimers.push(window.setTimeout(updateRect, 180));
-          settleTimers.push(window.setTimeout(updateRect, 420));
-          settleTimers.push(window.setTimeout(updateRect, 700));
+        }
+
+        // Ukur ulang setelah animasi masuk halaman (Reveal/animate-patra-page) dan gulir selesai
+        for (const ms of [160, 380, 650, 950]) {
+          settleTimers.push(window.setTimeout(updateRect, ms));
         }
 
         updateRect();
@@ -212,22 +256,22 @@ export default function WalkthroughOverlay() {
 
       setSpot(null);
       attempts += 1;
-      if (attempts <= 30) {
+      if (attempts <= 50) {
         retryTimer = window.setTimeout(locate, 120);
       }
     };
 
     locate();
-    window.addEventListener('resize', updateRect, { passive: true });
-    window.addEventListener('scroll', updateRect, { passive: true, capture: true });
+    window.addEventListener('resize', handleResize, { passive: true });
+    window.addEventListener('scroll', handleScroll, { passive: true, capture: true });
 
     return () => {
       cancelled = true;
       if (retryTimer !== null) window.clearTimeout(retryTimer);
       for (const tid of settleTimers) window.clearTimeout(tid);
       resizeObs?.disconnect();
-      window.removeEventListener('resize', updateRect);
-      window.removeEventListener('scroll', updateRect, true);
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('scroll', handleScroll, true);
     };
   }, [activeTour?.id, currentStep, isOpen, location.pathname]);
 
@@ -238,7 +282,7 @@ export default function WalkthroughOverlay() {
     const h = cardEl?.offsetHeight || 228;
     const w = cardEl?.offsetWidth || POPOVER_WIDTH;
     setPopoverCoords(computePopoverPosition(spot, w, h, currentStep.placement ?? 'auto'));
-  }, [spot, currentStep, isOpen, stepIndex]);
+  }, [spot, currentStep, isOpen, stepIndex, viewportTick]);
 
   if (!isOpen || !activeTour || !currentStep) return null;
 
@@ -273,8 +317,9 @@ export default function WalkthroughOverlay() {
                 ry={spot.radius}
                 fill="black"
                 style={{
-                  transition:
-                    'x 340ms cubic-bezier(0.22, 1, 0.36, 1), y 340ms cubic-bezier(0.22, 1, 0.36, 1), width 340ms cubic-bezier(0.22, 1, 0.36, 1), height 340ms cubic-bezier(0.22, 1, 0.36, 1)',
+                  transition: animateSpot
+                    ? 'x 300ms cubic-bezier(0.22, 1, 0.36, 1), y 300ms cubic-bezier(0.22, 1, 0.36, 1), width 300ms cubic-bezier(0.22, 1, 0.36, 1), height 300ms cubic-bezier(0.22, 1, 0.36, 1)'
+                    : 'none',
                 }}
               />
             )}
@@ -303,8 +348,9 @@ export default function WalkthroughOverlay() {
             borderRadius: spot.radius,
             boxShadow:
               '0 0 0 2px #FFFFFF, 0 0 0 4px rgba(4, 63, 165, 0.85), 0 18px 44px -12px rgba(11, 19, 43, 0.45)',
-            transition:
-              'top 340ms cubic-bezier(0.22, 1, 0.36, 1), left 340ms cubic-bezier(0.22, 1, 0.36, 1), width 340ms cubic-bezier(0.22, 1, 0.36, 1), height 340ms cubic-bezier(0.22, 1, 0.36, 1)',
+            transition: animateSpot
+              ? 'top 300ms cubic-bezier(0.22, 1, 0.36, 1), left 300ms cubic-bezier(0.22, 1, 0.36, 1), width 300ms cubic-bezier(0.22, 1, 0.36, 1), height 300ms cubic-bezier(0.22, 1, 0.36, 1)'
+              : 'none',
           }}
         >
           {/* Corner registration marks khas instrumen pemantauan PATRA */}
