@@ -129,7 +129,7 @@ export const publicReportSubmitSchema = z.object({
     .string()
     .trim()
     .datetime({ offset: true, message: 'Waktu pengambilan foto harus format ISO-8601.' }),
-  detectedCount: z.coerce.number().int().min(1).max(50).default(1),
+  detectedCount: z.coerce.number().int().min(0).max(50).default(0),
   maxConfidence: z.coerce.number().min(0).max(1).default(0),
   yoloBoxes: z.array(publicYoloBoxSchema).max(20).optional(),
   reporterNotes: z.string().trim().max(400).optional(),

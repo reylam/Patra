@@ -215,6 +215,20 @@ function createInMemoryPublicEnv(options?: {
           latencyMs: 95,
         };
       }
+      if (status === 'FALLBACK_UNVERIFIED') {
+        return {
+          status: 'FALLBACK_UNVERIFIED',
+          model: 'gemini-3.5-flash-lite',
+          isValidPklViolation: null,
+          confidence: null,
+          observedObjectType: null,
+          estimatedPklCount: null,
+          isOnRestrictedArea: null,
+          reason: options?.aiReason ?? 'Timeout verifikasi Gemini.',
+          fallbackReason: 'TIMEOUT',
+          latencyMs: 120,
+        };
+      }
       return {
         status: 'VERIFIED_VALID',
         model: 'gemini-3.5-flash-lite',
@@ -519,4 +533,51 @@ test('submitPublicReport menyimpan yoloBoxes ke AuditLog.metadata dan skema meno
     yoloBoxes: Array.from({ length: 21 }, () => ({ x1: 0.1, y1: 0.1, x2: 0.2, y2: 0.2 })),
   });
   assert.equal(tooMany.success, false);
+});
+
+test('submitPublicReport menolak foto yang tidak mendeteksi gerobak (0 deteksi atau fallback tanpa yoloBoxes)', async () => {
+  // 1. detectedCount = 0 atau yoloBoxes = [] langsung ditolak 422
+  const envZero = createInMemoryPublicEnv({ aiStatus: 'VERIFIED_VALID' });
+  const sZero = envZero.service.issueCaptureSession('127.0.0.1');
+  await assert.rejects(
+    () =>
+      envZero.service.submitPublicReport({
+        clientIp: '127.0.0.1',
+        file: fakeJpegFile('selfie-no-gerobak'),
+        payload: {
+          captureToken: sZero.captureToken,
+          lat: -6.9896,
+          lng: 110.4229,
+          gpsAccuracyMeters: 20,
+          capturedAt: '2026-12-14T13:59:55.000Z',
+          detectedCount: 0,
+          maxConfidence: 0,
+          yoloBoxes: [],
+        },
+      }),
+    (err: unknown) => err instanceof AppError && err.status === 422 && err.code === 'NOT_A_PKL_VIOLATION',
+  );
+  assert.equal(envZero.storedReports.length, 0);
+
+  // 2. Gemini FALLBACK_UNVERIFIED tanpa yoloBoxes juga ditolak 422
+  const envFallbackNoBox = createInMemoryPublicEnv({ aiStatus: 'FALLBACK_UNVERIFIED' });
+  const sFb = envFallbackNoBox.service.issueCaptureSession('127.0.0.1');
+  await assert.rejects(
+    () =>
+      envFallbackNoBox.service.submitPublicReport({
+        clientIp: '127.0.0.1',
+        file: fakeJpegFile('selfie-fallback-nobox'),
+        payload: {
+          captureToken: sFb.captureToken,
+          lat: -6.9896,
+          lng: 110.4229,
+          gpsAccuracyMeters: 20,
+          capturedAt: '2026-12-14T13:59:55.000Z',
+          detectedCount: 1,
+          maxConfidence: 0,
+        },
+      }),
+    (err: unknown) => err instanceof AppError && err.status === 422 && err.code === 'NOT_A_PKL_VIOLATION',
+  );
+  assert.equal(envFallbackNoBox.storedReports.length, 0);
 });

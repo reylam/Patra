@@ -374,6 +374,16 @@ export function createPublicReportService(deps: PublicReportServiceDeps = {}) {
         ? `Laporan Warga (${regionTag}) - ${notesTrimmed} (${payload.lat.toFixed(5)}, ${payload.lng.toFixed(5)})`
         : `Laporan Warga (${regionTag}) · ${payload.lat.toFixed(5)}, ${payload.lng.toFixed(5)}`;
 
+      const hasEmptyYoloBoxes =
+        Array.isArray(payload.yoloBoxes) && payload.yoloBoxes.length === 0;
+      if (payload.detectedCount <= 0 || hasEmptyYoloBoxes) {
+        throw new AppError(
+          422,
+          'NOT_A_PKL_VIOLATION',
+          'Tidak ada gerobak PKL yang terdeteksi pada foto. Arahkan kamera langsung ke gerobak PKL lalu jepret ulang.',
+        );
+      }
+
       const aiVerification = await aiVerifier.verifyPklSnapshot({
         imageBuffer: file.buffer,
         mimeType: file.mimetype,
@@ -389,6 +399,17 @@ export function createPublicReportService(deps: PublicReportServiceDeps = {}) {
           422,
           'NOT_A_PKL_VIOLATION',
           `Foto tidak terdeteksi sebagai pelanggaran PKL di ruang publik: ${aiVerification.reason}`,
+          undefined,
+          { aiVerification },
+        );
+      }
+
+      const hasVerifiedYoloBox = (payload.yoloBoxes?.length ?? 0) > 0;
+      if (aiVerification.status !== 'VERIFIED_VALID' && !hasVerifiedYoloBox) {
+        throw new AppError(
+          422,
+          'NOT_A_PKL_VIOLATION',
+          'Foto belum terdeteksi mengandung gerobak PKL. Arahkan kamera lebih jelas ke gerobak PKL lalu jepret ulang.',
           undefined,
           { aiVerification },
         );

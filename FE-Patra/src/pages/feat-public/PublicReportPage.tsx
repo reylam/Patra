@@ -505,6 +505,13 @@ export default function PublicReportPage() {
     if (!draft || !captureSession) return;
     setSubmitError(null);
 
+    if (draft.detections.length === 0) {
+      setSubmitError(
+        'Tidak ada gerobak PKL terdeteksi pada foto. Arahkan kamera langsung ke gerobak PKL lalu jepret ulang.',
+      );
+      return;
+    }
+
     if (sessionRemainingSec <= 0) {
       setSubmitError(
         'Sesi kamera (90 detik) telah habis agar foto tetap real-time. Silakan jepret ulang di lokasi.',
@@ -535,7 +542,7 @@ export default function PublicReportPage() {
         lng: draft.location.lon,
         gpsAccuracyMeters: draft.location.accuracy,
         capturedAt: draft.capturedAtIso,
-        detectedCount: Math.max(1, draft.detections.length),
+        detectedCount: draft.detections.length,
         maxConfidence: maxConf,
         yoloBoxes: draft.detections.map((d) => ({
           x1: d.bboxNorm.x1,
@@ -614,6 +621,7 @@ export default function PublicReportPage() {
   const isOutOfServiceArea = Boolean(
     draft && cities.length > 0 && regionMatch && !regionMatch.matched,
   );
+  const hasNoGerobakDetection = Boolean(draft && draft.detections.length === 0);
 
   const handleCopyTicket = async (code: string) => {
     try {
@@ -836,7 +844,7 @@ export default function PublicReportPage() {
                           'flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-4 py-2.5 text-xs',
                           draft.detections.length > 0
                             ? 'border-blue-200 bg-[#EEF4FC] text-primary'
-                            : 'border-amber-200 bg-amber-50 text-amber-800',
+                            : 'border-red-200 bg-red-50 text-red-700',
                         )}
                       >
                         <div className="flex items-center gap-2 font-bold">
@@ -844,7 +852,7 @@ export default function PublicReportPage() {
                           <span>
                             {draft.detections.length > 0
                               ? `Terdeteksi ${draft.detections.length} kandidat gerobak/lapak PKL (${draft.inferenceMs} ms)`
-                              : 'Belum terdeteksi gerobak di model cepat — AI server akan melakukan verifikasi ulang.'}
+                              : 'Tidak ada gerobak PKL terdeteksi pada foto. Arahkan kamera ke gerobak PKL lalu jepret ulang.'}
                           </span>
                         </div>
                         <button
@@ -1026,7 +1034,10 @@ export default function PublicReportPage() {
                       <button
                         type="submit"
                         disabled={
-                          submitting || sessionRemainingSec <= 0 || isOutOfServiceArea
+                          submitting ||
+                          sessionRemainingSec <= 0 ||
+                          isOutOfServiceArea ||
+                          hasNoGerobakDetection
                         }
                         className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#043FA5] px-5 py-3 text-xs font-bold text-white shadow-md transition hover:bg-primary disabled:cursor-not-allowed disabled:bg-slate-300"
                       >
@@ -1036,7 +1047,9 @@ export default function PublicReportPage() {
                             <span>Memverifikasi &amp; Mengirim...</span>
                           </>
                         ) : sessionRemainingSec <= 0 ? (
-                          <span>Sesi Kedaluwarsa — Jepret Ulang</span>
+                          <span>Sesi Kedaluwarsa, Jepret Ulang</span>
+                        ) : hasNoGerobakDetection ? (
+                          <span>Tidak Ada Gerobak Terdeteksi</span>
                         ) : isOutOfServiceArea ? (
                           <span>Lokasi di Luar Wilayah PATRA</span>
                         ) : (
