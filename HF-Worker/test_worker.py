@@ -86,6 +86,12 @@ class TestHfWorker(unittest.TestCase):
         # Laporan aktif dari hari sebelumnya (WIB) dianggap kasus baru -> CREATE
         yesterday_active = {**active, "createdAt": now - timedelta(days=1)}
         self.assertEqual(decide_write_action(1, yesterday_active, None, 30, now), "CREATE")
+        # Laporan aktif 2 jam lalu (masih < 3 jam) -> tetap MERGED_NOOP
+        two_hours_ago = {**active, "createdAt": now - timedelta(hours=2)}
+        self.assertEqual(decide_write_action(2, two_hours_ago, None, 30, now), "MERGED_NOOP")
+        # Laporan aktif di hari yang sama tetapi sudah lewat jendela merge (3 jam) -> kasus baru (CREATE)
+        stale_same_day = {**active, "createdAt": now - timedelta(hours=3, minutes=5)}
+        self.assertEqual(decide_write_action(1, stale_same_day, None, 30, now), "CREATE")
 
     def test_letterbox_supports_rectangular_544x960_and_square(self) -> None:
         frame = np.zeros((720, 1280, 3), dtype=np.uint8)

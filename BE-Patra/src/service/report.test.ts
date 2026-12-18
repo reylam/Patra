@@ -848,7 +848,7 @@ test('POST /api/reports/auto-detect handles CREATED, MERGED_NOOP, MERGED_ESCALAT
     assert.equal(harness.auditLogs[1]!.metadata?.previousBeforeImageUrl, firstImageUrl);
     const secondImageUrl = jEsc.data.report.beforeImageUrl;
 
-    // 4. MANUAL capture while active report exists -> merges cleanly & writes MANUAL_EVIDENCE_UPDATED
+    // 4. MANUAL capture while active report exists -> creates a NEW independent report (never hijacks old ticket)
     const resManual = await fetch(`${baseUrl}/api/reports/auto-detect`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${SATPOL_JKT_TOKEN}` },
@@ -860,24 +860,30 @@ test('POST /api/reports/auto-detect handles CREATED, MERGED_NOOP, MERGED_ESCALAT
         isSimulationMode: false,
       }),
     });
-    assert.equal(resManual.status, 200);
+    assert.equal(resManual.status, 201);
+    const jManual = (await resManual.json()) as any;
+    assert.equal(jManual.data.outcome, 'CREATED');
+    assert.equal(jManual.data.merged, false);
+    assert.notEqual(jManual.data.report.id, harness.reports[0]!.id);
+    assert.equal(harness.reports.length, 2);
+    assert.equal(harness.reports[0]!.beforeImageUrl, secondImageUrl);
     assert.equal(harness.auditLogs.length, 3);
-    assert.equal(harness.auditLogs[2]!.action, 'MANUAL_EVIDENCE_UPDATED');
-    assert.equal(harness.auditLogs[2]!.metadata?.previousBeforeImageUrl, secondImageUrl);
+    assert.equal(harness.auditLogs[2]!.action, 'REPORT_CREATED');
 
-    // 5. Submit action -> closes NEED_ACTION incident & starts 30s camera cooldown
-    const repId = harness.reports[0]!.id;
-    const actRes = await fetch(`${baseUrl}/api/reports/${repId}/action`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${SATPOL_JKT_TOKEN}` },
-      body: makeActionForm({
-        actionType: 'RELOCATION_ASSISTANCE',
-        actualPklCount: 3,
-        educationNotes: 'Pedagang sudah diedukasi dan setuju pindah.',
-        relocationRequested: true,
-      }),
-    });
-    assert.equal(actRes.status, 200);
+    // 5. Submit action on both active reports -> closes NEED_ACTION incidents & starts 30s camera cooldown
+    for (const rep of [harness.reports[0]!, harness.reports[1]!]) {
+      const actRes = await fetch(`${baseUrl}/api/reports/${rep.id}/action`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${SATPOL_JKT_TOKEN}` },
+        body: makeActionForm({
+          actionType: 'RELOCATION_ASSISTANCE',
+          actualPklCount: 3,
+          educationNotes: 'Pedagang sudah diedukasi dan setuju pindah.',
+          relocationRequested: true,
+        }),
+      });
+      assert.equal(actRes.status, 200);
+    }
 
     // 6. AUTO_AI within 30s cooldown -> COOLDOWN_SUPPRESSED (0 extra upload)
     harness.advanceSeconds(10);
@@ -2345,6 +2351,42 @@ test('POST /api/reports/auto-detect creates a fresh report on a new WIB calendar
     assert.equal(day2EscJson.data.outcome, 'MERGED_ESCALATED');
     assert.equal(day2EscJson.data.report.id, day2Json.data.report.id);
     assert.equal(day2EscJson.data.report.detectedCount, 3);
+
+    // Masih dalam jendela 3 jam (2 jam kemudian di hari yang sama) -> tetap MERGED_NOOP
+    harness.advanceSeconds(2 * 3600);
+    const withinWindowRes = await fetch(`${baseUrl}/api/reports/auto-detect`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${SATPOL_JKT_TOKEN}` },
+      body: makeSnapshotForm({
+        cameraId: 'cam-jkp-1',
+        source: 'AUTO_AI',
+        currentActiveViolators: 2,
+        maxConfidence: 0.85,
+        isSimulationMode: false,
+      }),
+    });
+    assert.equal(withinWindowRes.status, 200);
+    assert.equal(((await withinWindowRes.json()) as any).data.outcome, 'MERGED_NOOP');
+
+    // Lewat jendela merge insiden (> 3 jam di hari yang sama) -> buat kasus/laporan baru
+    harness.advanceSeconds(65 * 60);
+    const laterSameDayRes = await fetch(`${baseUrl}/api/reports/auto-detect`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${SATPOL_JKT_TOKEN}` },
+      body: makeSnapshotForm({
+        cameraId: 'cam-jkp-1',
+        source: 'AUTO_AI',
+        currentActiveViolators: 2,
+        maxConfidence: 0.85,
+        isSimulationMode: false,
+      }),
+    });
+    assert.equal(laterSameDayRes.status, 201);
+    const laterSameDayJson = (await laterSameDayRes.json()) as any;
+    assert.equal(laterSameDayJson.data.outcome, 'CREATED');
+    assert.equal(laterSameDayJson.data.merged, false);
+    assert.notEqual(laterSameDayJson.data.report.id, day2Json.data.report.id);
+    assert.equal(harness.reports.length, 3);
   } finally {
     await new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve())));
   }

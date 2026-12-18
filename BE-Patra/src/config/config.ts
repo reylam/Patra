@@ -46,6 +46,14 @@ const geminiRejectMinConfidence = Number.isFinite(parsedMinConfidence)
 
 const geminiApiKey = (process.env.GEMINI_API_KEY || '').trim();
 
+const parsedMergeWindowSec = Number.parseInt(
+  process.env.INCIDENT_MERGE_WINDOW_SEC || '10800',
+  10,
+);
+const incidentMergeWindowSec = Number.isFinite(parsedMergeWindowSec)
+  ? Math.max(0, parsedMergeWindowSec)
+  : 10800;
+
 const config = {
   port: Number.parseInt(process.env.PORT || '3001', 10),
   allowedOrigins: (process.env.ALLOWED_ORIGINS || 'http://localhost:5173')
@@ -54,6 +62,7 @@ const config = {
     .filter(Boolean),
   enableDemoLogin: process.env.ENABLE_DEMO_LOGIN === 'true',
   cameraCooldownSec: Number.parseInt(process.env.CAMERA_COOLDOWN_SEC || '30', 10),
+  incidentMergeWindowSec,
   supabaseBucket: process.env.SUPABASE_BUCKET || 'patra-evidence',
   jwtSecret: process.env.JWT_SECRET || '',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '12h',

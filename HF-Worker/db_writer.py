@@ -54,15 +54,17 @@ def decide_write_action(
     last_action_submitted_at: datetime | None,
     cooldown_sec: int,
     now: datetime | None = None,
+    merge_window_sec: int = 10800,
 ) -> str:
     """
     Aturan hemat DB (identik dengan BR-001 & BR-003 BE-Patra):
     - 0 PKL -> SKIP_ZERO (tidak tulis DB)
-    - Ada laporan aktif di hari WIB yang sama & jumlah PKL tidak bertambah -> MERGED_NOOP (tidak tulis DB)
-    - Ada laporan aktif di hari WIB yang sama & jumlah PKL bertambah -> ESCALATE (upload + update DB)
-    - Laporan aktif dari hari sebelumnya dianggap kasus baru -> CREATE
-    - Tidak ada laporan aktif hari ini & masih dalam masa cooldown pasca penindakan -> COOLDOWN_SKIP
-    - Tidak ada laporan aktif hari ini & lewat cooldown -> CREATE (upload + insert laporan baru)
+    - Ada laporan aktif di hari WIB yang sama & masih dalam merge_window_sec (default 3 jam):
+      - jumlah PKL tidak bertambah -> MERGED_NOOP (tidak tulis DB)
+      - jumlah PKL bertambah -> ESCALATE (upload + update DB)
+    - Laporan aktif dari hari sebelumnya atau sudah lewat merge_window_sec -> kasus baru (CREATE)
+    - Tidak ada laporan aktif dalam jendela & masih masa cooldown pasca penindakan -> COOLDOWN_SKIP
+    - Tidak ada laporan aktif dalam jendela & lewat cooldown -> CREATE
     """
     if detected_count <= 0:
         return "SKIP_ZERO"
@@ -71,8 +73,20 @@ def decide_write_action(
     same_day_active = active_report
     if same_day_active is not None:
         created_at = same_day_active.get("createdAt")
-        if isinstance(created_at, datetime) and not _is_same_wib_day(created_at, cur):
-            same_day_active = None
+        if isinstance(created_at, datetime):
+            created_utc = (
+                created_at.replace(tzinfo=timezone.utc)
+                if created_at.tzinfo is None
+                else created_at.astimezone(timezone.utc)
+            )
+            elapsed_sec = (cur - created_utc).total_seconds()
+            if (
+                not _is_same_wib_day(created_utc, cur)
+                or merge_window_sec <= 0
+                or elapsed_sec < 0
+                or elapsed_sec >= merge_window_sec
+            ):
+                same_day_active = None
 
     if same_day_active is not None:
         prev_count = int(same_day_active.get("detectedCount") or 0)

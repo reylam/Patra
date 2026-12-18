@@ -312,6 +312,7 @@ export interface ReportServiceDeps {
   storage?: StorageServicePort;
   aiVerifier?: AiVerificationServicePort;
   cooldownSec?: number;
+  incidentMergeWindowSec?: number;
   now?: () => Date;
 }
 
@@ -320,6 +321,7 @@ export function createReportService(deps: ReportServiceDeps = {}) {
   const storage = deps.storage ?? StorageService;
   const aiVerifier = deps.aiVerifier ?? AiVerificationService;
   const cooldownSec = deps.cooldownSec ?? config.cameraCooldownSec;
+  const incidentMergeWindowSec = deps.incidentMergeWindowSec ?? config.incidentMergeWindowSec;
   const getNow = deps.now ?? (() => new Date());
 
   async function validateAndBuildCommitGuards(opts: {
@@ -489,97 +491,20 @@ export function createReportService(deps: ReportServiceDeps = {}) {
       assertDistrictAccess(user, camera.district, 'kamera CCTV');
 
       const now = getNow();
-      const latestActive = await repo.findActiveNeedActionByCamera(camera.id);
-      // BR-001 & BR-003: hanya gabung/eskalasi ke laporan aktif di hari kalender WIB yang sama
-      // (laporan hari sebelumnya dianggap kasus terpisah agar hitungan hari ini mulai dari nol).
-      const active =
-        latestActive && isSameWibCalendarDay(latestActive.createdAt, now)
-          ? latestActive
-          : null;
+      // MANUAL selalu membuat kasus/laporan baru; hanya AUTO_AI yang melakukan deduplikasi
+      // ke laporan NEED_ACTION terbaru dalam jendela insiden (default 3 jam, hari WIB sama).
+      let active: ReportRecord | null = null;
+      if (payload.source === 'AUTO_AI' && incidentMergeWindowSec > 0) {
+        const latestActive = await repo.findActiveNeedActionByCamera(camera.id);
+        if (latestActive && isSameWibCalendarDay(latestActive.createdAt, now)) {
+          const elapsedMs = now.getTime() - latestActive.createdAt.getTime();
+          if (elapsedMs >= 0 && elapsedMs < incidentMergeWindowSec * 1000) {
+            active = latestActive;
+          }
+        }
+      }
 
       if (active) {
-        if (payload.source === 'MANUAL') {
-          if (!file) {
-            throw new AppError(400, 'SNAPSHOT_REQUIRED', 'Foto snapshot bukti wajib disertakan.');
-          }
-          const aiVerification = await aiVerifier.verifyPklSnapshot({
-            imageBuffer: file.buffer,
-            mimeType: file.mimetype,
-            cameraName: camera.name,
-            address: camera.regionLabel || camera.name,
-            yoloDetectedCount: payload.currentActiveViolators,
-            yoloMaxConfidence: payload.maxConfidence,
-            isSimulationMode: payload.isSimulationMode,
-          });
-          if (aiVerification.status === 'REJECTED_FALSE_POSITIVE') {
-            return buildFalsePositiveRejectedResult(aiVerification);
-          }
-
-          const newImageUrl = await storage.uploadEvidence('before', file);
-          const effectiveViolators = resolveEffectiveViolatorsCount(
-            payload.currentActiveViolators,
-            aiVerification,
-          );
-          const newCount = Math.max(active.detectedCount, effectiveViolators);
-          const newConf = Math.max(active.maxConfidence, payload.maxConfidence);
-          const includeAiVerification = aiVerification.status !== 'SKIPPED';
-
-          let replanData: {
-            recommendedRelocationSiteId?: string | null;
-            relocationMatchStatus?: RelocationMatchStatus | null;
-            unaccommodatedPklCount?: number;
-          } = {};
-          let replaceAllocations: CreateReportAllocationData[] | undefined;
-
-          if (newCount > active.detectedCount) {
-            const recomputed = await recomputeWaterfallForReport(camera, newCount, active.id);
-            replanData = {
-              recommendedRelocationSiteId: recomputed.plan.recommendedRelocationSiteId,
-              relocationMatchStatus: recomputed.plan.relocationMatchStatus,
-              unaccommodatedPklCount: recomputed.plan.unaccommodatedPklCount,
-            };
-            replaceAllocations = recomputed.replaceAllocations;
-          }
-
-          const updated = await repo.updateReportAndAppendAudit(
-            active.id,
-            {
-              detectedCount: newCount,
-              maxConfidence: newConf,
-              beforeImageUrl: newImageUrl,
-              ...replanData,
-            },
-            {
-              actorId: user.sub,
-              actorRole: 'SATPOL_PP',
-              actorName: formatActorName(user),
-              action: 'MANUAL_EVIDENCE_UPDATED',
-              fromStatus: 'NEED_ACTION',
-              toStatus: 'NEED_ACTION',
-              note: `Bukti manual ditambahkan ke laporan aktif (${newCount} PKL).${formatAiVerificationAuditSuffix(aiVerification)}`,
-              metadata: {
-                previousBeforeImageUrl: active.beforeImageUrl,
-                previousCount: active.detectedCount,
-                newCount,
-                ...(includeAiVerification ? { aiVerification } : {}),
-              },
-            },
-            replaceAllocations,
-          );
-
-          return {
-            statusCode: 200,
-            data: {
-              outcome: 'MERGED_ESCALATED',
-              merged: true,
-              escalated: true,
-              suppressedByCooldown: false,
-              ...(includeAiVerification ? { aiVerification } : {}),
-              report: toAutoDetectSummary(updated),
-            },
-          };
-        }
-
         // AUTO_AI: verifikasi Layer 2 sebelum upload/eskalasi jika jumlah pelanggar aktif bertambah
         if (payload.currentActiveViolators > active.detectedCount) {
           if (!file) {
