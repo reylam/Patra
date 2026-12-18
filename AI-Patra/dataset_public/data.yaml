@@ -1,0 +1,7 @@
+# Tanpa key `path:` agar Ultralytics selalu me-resolve relatif terhadap folder data.yaml ini.
+train: train/images
+val: valid/images
+test: test/images
+
+nc: 1
+names: ['gerobak']
