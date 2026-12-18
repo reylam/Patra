@@ -18,7 +18,10 @@ import {
   XCircle,
 } from 'lucide-react';
 import { DinasTopHeader } from '@/components/layout/DinasLayout';
-import PhotoLightboxModal from '@/components/ui/PhotoLightboxModal';
+import PhotoLightboxModal, {
+  extractLatestGeminiBoxes,
+  GeminiBoxOverlay,
+} from '@/components/ui/PhotoLightboxModal';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/context/AuthContext';
@@ -56,9 +59,11 @@ export default function ValidationSplitPage() {
   const [pdfActionLoading, setPdfActionLoading] = useState<'download' | 'inline' | null>(
     null,
   );
-  const [lightboxImage, setLightboxImage] = useState<{ url: string; title: string } | null>(
-    null,
-  );
+  const [lightboxImage, setLightboxImage] = useState<{
+    url: string;
+    title: string;
+    detectedBoxes?: import('@/types').AiDetectedBoxDto[];
+  } | null>(null);
 
   const reportQuery = useQuery({
     queryKey: ['dinas', 'reports', 'detail', getUserScopeKey(user), reportId],
@@ -359,27 +364,36 @@ export default function ValidationSplitPage() {
           </div>
 
           <div className="p-5">
+            {(() => {
+              const beforeGeminiBoxes = extractLatestGeminiBoxes(report.auditLogs);
+              return (
             <button
               type="button"
               onClick={() =>
                 setLightboxImage({
                   url: report.beforeImageUrl,
                   title: `Bukti Awal (Before) • ${report.reportCode}`,
+                  detectedBoxes: beforeGeminiBoxes,
                 })
               }
               aria-label={`Perbesar Foto Before ${report.reportCode}`}
-              className="group relative block w-full overflow-hidden rounded-2xl border border-slate-200 bg-video-frame text-left focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className="group relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-video-frame text-left focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
-              <img
-                src={report.beforeImageUrl}
-                alt={`Foto Before ${report.reportCode}`}
-                className="aspect-video w-full object-contain transition duration-200 group-hover:scale-[1.01]"
-              />
+              <div className="relative inline-block max-h-full max-w-full">
+                <img
+                  src={report.beforeImageUrl}
+                  alt={`Foto Before ${report.reportCode}`}
+                  className="block max-h-full max-w-full object-contain transition duration-200 group-hover:scale-[1.01]"
+                />
+                <GeminiBoxOverlay boxes={beforeGeminiBoxes} compact />
+              </div>
               <span className="pointer-events-none absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full bg-slate-950/75 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-sm transition group-hover:bg-primary">
                 <Maximize2 className="h-3.5 w-3.5" />
                 <span>Perbesar</span>
               </span>
             </button>
+              );
+            })()}
 
             <dl className="mt-4 grid grid-cols-2 gap-3 rounded-2xl bg-canvas p-4 text-xs">
               <div>
@@ -1075,6 +1089,7 @@ export default function ValidationSplitPage() {
         <PhotoLightboxModal
           url={lightboxImage.url}
           title={lightboxImage.title}
+          detectedBoxes={lightboxImage.detectedBoxes}
           onClose={() => setLightboxImage(null)}
         />
       )}

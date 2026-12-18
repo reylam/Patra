@@ -32,7 +32,10 @@ import {
   SatpolConcernedOfficerSvg,
   SatpolHappyOfficerSvg,
 } from '@/components/reports/SatpolIllustrations';
-import PhotoLightboxModal from '@/components/ui/PhotoLightboxModal';
+import PhotoLightboxModal, {
+  extractLatestGeminiBoxes,
+  GeminiBoxOverlay,
+} from '@/components/ui/PhotoLightboxModal';
 import { useToast } from '@/components/ui/Toast';
 import { compressImageToJpeg } from '@/lib/imageCompress';
 import { ApiError } from '@/lib/apiClient';
@@ -52,7 +55,6 @@ import {
 } from '@/lib/reportHelpers';
 import type {
   AiDetectedBoxDto,
-  AiVerificationSummaryDto,
   NearestRelocationSiteDto,
   ViolationReportDetailDto,
 } from '@/types';
@@ -88,6 +90,7 @@ export default function ReportDetailPage() {
   const [lightboxImage, setLightboxImage] = useState<{
     url: string;
     title: string;
+    detectedBoxes?: AiDetectedBoxDto[];
   } | null>(null);
 
   const reportQuery = useQuery({
@@ -556,6 +559,7 @@ export default function ReportDetailPage() {
           <PhotoLightboxModal
             url={lightboxImage.url}
             title={lightboxImage.title}
+            detectedBoxes={lightboxImage.detectedBoxes}
             onClose={() => setLightboxImage(null)}
           />
         )}
@@ -733,11 +737,15 @@ export default function ReportDetailPage() {
 
             {/* Before Snapshot + Detail Box */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+              {(() => {
+                const beforeGeminiBoxes = extractLatestGeminiBoxes(report.auditLogs);
+                return (
               <div
                 onClick={() =>
                   setLightboxImage({
                     url: report.beforeImageUrl,
                     title: `Before Evidence • ${report.reportCode}`,
+                    detectedBoxes: beforeGeminiBoxes,
                   })
                 }
                 className="relative max-h-[185px] cursor-pointer overflow-hidden rounded-2xl bg-video-frame shadow-sm sm:col-span-7 sm:max-h-[195px]"
@@ -749,43 +757,7 @@ export default function ReportDetailPage() {
                   alt={`Bukti Before ${report.reportCode}`}
                   className="aspect-video h-full w-full object-fill"
                 />
-                {(() => {
-                  const latestAi = [...(report.auditLogs ?? [])]
-                    .reverse()
-                    .map(
-                      (l) =>
-                        (l.metadata as { aiVerification?: AiVerificationSummaryDto } | null)
-                          ?.aiVerification,
-                    )
-                    .find((v) => v?.detectedBoxes && v.detectedBoxes.length > 0);
-                  const boxes: AiDetectedBoxDto[] = latestAi?.detectedBoxes ?? [];
-                  return boxes.map((box, idx) => (
-                    <div
-                      key={`gemini-box-${idx}`}
-                      className={cn(
-                        'pointer-events-none absolute rounded-sm border-2',
-                        box.missedByYolo
-                          ? 'border-dashed border-amber-400 bg-amber-400/10'
-                          : 'border-emerald-400 bg-emerald-400/10',
-                      )}
-                      style={{
-                        left: `${box.x1 * 100}%`,
-                        top: `${box.y1 * 100}%`,
-                        width: `${(box.x2 - box.x1) * 100}%`,
-                        height: `${(box.y2 - box.y1) * 100}%`,
-                      }}
-                    >
-                      <span
-                        className={cn(
-                          'absolute -top-4 left-0 whitespace-nowrap rounded px-1 py-0.5 font-mono text-[8px] font-bold text-white shadow',
-                          box.missedByYolo ? 'bg-amber-500' : 'bg-emerald-600',
-                        )}
-                      >
-                        {box.missedByYolo ? 'Gemini +PKL' : 'Gemini ✓'}
-                      </span>
-                    </div>
-                  ));
-                })()}
+                <GeminiBoxOverlay boxes={beforeGeminiBoxes} compact />
                 <span
                   className={cn(
                     'absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-[10px] font-bold text-white',
@@ -812,6 +784,8 @@ export default function ReportDetailPage() {
                   )}
                 </span>
               </div>
+                );
+              })()}
 
               <div className="flex flex-col justify-between rounded-2xl bg-[#DCE8F8] p-3 text-xs sm:col-span-5 xl:p-3.5">
                 <div>
@@ -1638,6 +1612,7 @@ export default function ReportDetailPage() {
         <PhotoLightboxModal
           url={lightboxImage.url}
           title={lightboxImage.title}
+          detectedBoxes={lightboxImage.detectedBoxes}
           onClose={() => setLightboxImage(null)}
         />
       )}

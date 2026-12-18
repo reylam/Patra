@@ -499,12 +499,13 @@ export default function SatpolLayout() {
         </div>
       )}
 
-      {/* Main Content (isolated stacking context so Leaflet panes stay below navbar & drawer) */}
+      {/* Main Content: isolasi stacking context hanya pada halaman peta agar pane Leaflet tetap
+          di bawah navbar/drawer tanpa mengurung modal halaman lain (z-[1000]), konsisten dengan DinasLayout. */}
       <main
         key={location.pathname}
         className={cn(
-          isMapPage ? 'animate-patra-page-fade' : 'animate-patra-page',
-          'relative z-0 isolate min-w-0 flex-1 lg:pl-64 lg:pt-0',
+          isMapPage ? 'animate-patra-page-fade relative z-0 isolate' : 'animate-patra-page',
+          'min-w-0 flex-1 lg:pl-64 lg:pt-0',
           isMapPage
             ? 'h-screen overflow-hidden pt-0'
             : isLiveCctvDetail
