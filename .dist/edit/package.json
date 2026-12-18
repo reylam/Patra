@@ -1,6 +1,0 @@
-{
-  "dependencies": {
-    "@ffmpeg-installer/win32-x64": "^4.1.0",
-    "@napi-rs/canvas": "^1.2.1"
-  }
-}

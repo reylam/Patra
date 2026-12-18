@@ -6,15 +6,15 @@ Demo: https://portal-patra.vercel.app/
 
 ## Cara kerjanya
 
-CCTV publik dipantau model YOLO yang jalan di browser (dan di worker CPU untuk pemantauan terus-menerus). Kalau ada PKL menetap di area yang dipantau, Satpol PP membuat laporan dan mengunggah bukti penindakan. Dinas UMKM memvalidasi laporan itu dan mengarahkan pedagang ke lokasi binaan yang masih punya kapasitas. Masyarakat hanya melihat data agregat dan peta, tanpa foto mentah.
+CCTV publik dipantau model YOLO yang jalan langsung di browser (dan di worker CPU untuk pemantauan terus-menerus). Warga juga bisa melapor lewat `/lapor` menggunakan kamera aktif dan GPS real-time, lalu melacak progresnya dengan kode tiket. Setiap deteksi diverifikasi lapis kedua oleh Gemini Vision untuk menyaring false positive. Di lapangan, Satpol PP mencatat respons pedagang (pindah mandiri, bersedia relokasi, atau penindakan) dan mengunggah bukti sesudah. Dinas UMKM memvalidasi perbandingan before-after lalu menetapkan slot di lokasi binaan yang masih muat. Masyarakat hanya melihat status, peta, dan data agregat tanpa foto mentah maupun data pribadi.
 
 Ada tiga portal: publik, Satpol PP, dan Dinas UMKM. Akun petugas dibatasi ke kota masing-masing, dan akun Satpol PP dibatasi ke kecamatan timnya.
 
 ## Isi repo
 
-- `FE-Patra`: frontend (React, Vite, Tailwind, Leaflet, ONNX Runtime Web)
-- `BE-Patra`: backend (Express, Prisma, Supabase). Ada juga verifikasi kedua dengan Gemini untuk menyaring false positive.
-- `AI-Patra`: dataset, pelatihan, dan ekspor model, serta katalog CCTV publik
+- `FE-Patra`: frontend (React, Vite, Tailwind, Leaflet, ONNX Runtime Web) beserta model produksi di `public/models/` (`best.onnx` untuk CCTV high-angle dan `public-gerobak.onnx` untuk laporan warga)
+- `BE-Patra`: backend (Express, Prisma, Supabase), termasuk verifikasi lapis kedua dengan Gemini Vision
+- `AI-Patra`: skrip pelatihan, evaluasi, dan ekspor YOLO, bobot produksi (`model/best.{pt,onnx,json}`), serta katalog CCTV publik (`cctv_catalog/`). Dataset gambar mentah tidak disertakan di repo agar ukuran tetap ringkas.
 - `HF-Worker`: worker pemantau 24 jam untuk Hugging Face Spaces
 - `CCTV-Harvester`: skrip pengumpul frame dan pelabelan otomatis untuk dataset
 - `docs`: dokumen perancangan. Kontrak data (skema DB, API, format JSON CCTV) ada di `.agent/rules/data_contract.md`.
@@ -47,7 +47,7 @@ Perintah lain dari root: `npm run typecheck`, `npm run test`, `npm run build`.
 
 Contoh lengkap ada di `BE-Patra/.env.example` dan `FE-Patra/.env.example`. Yang paling sering perlu diisi:
 
-- BE: `DATABASE_URL`, `DIRECT_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `JWT_SECRET`, `ALLOWED_ORIGINS`, `GEMINI_API_KEY`
+- BE: `DATABASE_URL`, `DIRECT_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `JWT_SECRET`, `ALLOWED_ORIGINS`, `GEMINI_API_KEY` (opsional: `INCIDENT_MERGE_WINDOW_SEC`, default `10800` / 3 jam untuk deduplikasi auto-detect)
 - FE: `VITE_API_BASE_URL`. Set `VITE_USE_BACKEND="false"` kalau mau menjalankan FE saja dengan data simulasi.
 
 File `.env` jangan di-commit.

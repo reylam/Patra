@@ -37,3 +37,18 @@ CCTV-Harvester/.state/
 CCTV-Harvester/output/
 HF-Worker/.env
 HF-Worker/model/
+
+# Raw training datasets, experimental checkpoints, and video editing scratch
+.dist/
+AI-Patra/dataset/
+AI-Patra/dataset_public/
+AI-Patra/dataset_quarantine/
+AI-Patra/manual_fp_inbox/
+AI-Patra/curation/backup_labels_*/
+AI-Patra/model/m*.onnx
+AI-Patra/model/m*.json
+AI-Patra/model/*_backup/
+docs/*.mp4
+docs/*.mp3
+docs/*.MP3
+docs/clip/
