@@ -11,6 +11,7 @@ import type {
   PublicOverviewData,
   PublicReportSubmitResponseDto,
   PublicReportTrackDto,
+  PublicYoloBoxInput,
   SiteCapacityMetrics,
 } from '@/types';
 
@@ -1029,6 +1030,7 @@ export const publicApi = {
     capturedAt: string;
     detectedCount: number;
     maxConfidence: number;
+    yoloBoxes?: PublicYoloBoxInput[];
     reporterNotes?: string;
     reporterName?: string;
     reporterContact?: string;
@@ -1077,6 +1079,8 @@ export const publicApi = {
         capturedAt: params.capturedAt,
         detectedCount: Math.max(1, params.detectedCount),
         maxConfidence: params.maxConfidence,
+        yoloBoxes:
+          params.yoloBoxes && params.yoloBoxes.length > 0 ? params.yoloBoxes : undefined,
         reporterNotes: params.reporterNotes?.trim() || undefined,
         reporterName: params.reporterName?.trim() || undefined,
         reporterContact: params.reporterContact?.trim() || undefined,

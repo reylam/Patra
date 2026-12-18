@@ -1,28 +1,17 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ExternalLink, Eye, EyeOff, X } from 'lucide-react';
-import type { AiDetectedBoxDto, AiVerificationSummaryDto, AuditLogDto } from '@/types';
+import type { AiDetectedBoxDto } from '@/types';
+import { extractLatestGeminiBoxes } from '@/lib/reportHelpers';
 import { cn } from '@/lib/utils';
+
+export { extractLatestGeminiBoxes };
 
 export interface PhotoLightboxModalProps {
   url: string;
   title: string;
   onClose: () => void;
   detectedBoxes?: AiDetectedBoxDto[];
-}
-
-export function extractLatestGeminiBoxes(
-  auditLogs?: AuditLogDto[] | null,
-): AiDetectedBoxDto[] {
-  if (!auditLogs || auditLogs.length === 0) return [];
-  const latestAi = [...auditLogs]
-    .reverse()
-    .map(
-      (l) =>
-        (l.metadata as { aiVerification?: AiVerificationSummaryDto } | null)?.aiVerification,
-    )
-    .find((v) => v?.detectedBoxes && v.detectedBoxes.length > 0);
-  return latestAi?.detectedBoxes ?? [];
 }
 
 export function GeminiBoxOverlay({
@@ -37,21 +26,32 @@ export function GeminiBoxOverlay({
     <>
       {boxes.map((box, idx) => {
         const labelInside = box.y1 < 0.06;
-        const labelText = compact
-          ? box.missedByYolo
-            ? 'Gemini +PKL'
-            : 'Gemini ✓'
-          : box.missedByYolo
-            ? `Gemini +PKL • ${box.label}`
-            : `Gemini ✓ • ${box.label}`;
+        const isYolo = box.source === 'yolo';
+        const pctSuffix =
+          typeof box.confidence === 'number'
+            ? ` ${Math.round(box.confidence * 100)}%`
+            : '';
+        const labelText = isYolo
+          ? compact
+            ? `PKL${pctSuffix}`
+            : `${box.label || 'Gerobak PKL'}${pctSuffix}`
+          : compact
+            ? box.missedByYolo
+              ? 'Gemini +PKL'
+              : 'Gemini ✓'
+            : box.missedByYolo
+              ? `Gemini +PKL • ${box.label}`
+              : `Gemini ✓ • ${box.label}`;
         return (
           <div
             key={`gemini-box-${idx}`}
             className={cn(
               'pointer-events-none absolute rounded-sm border-2',
-              box.missedByYolo
-                ? 'border-dashed border-amber-400 bg-amber-400/15'
-                : 'border-emerald-400 bg-emerald-400/15',
+              isYolo
+                ? 'border-[#38BDF8] bg-[#043FA5]/15'
+                : box.missedByYolo
+                  ? 'border-dashed border-amber-400 bg-amber-400/15'
+                  : 'border-emerald-400 bg-emerald-400/15',
             )}
             style={{
               left: `${box.x1 * 100}%`,
@@ -65,7 +65,11 @@ export function GeminiBoxOverlay({
                 'absolute left-0 whitespace-nowrap rounded font-mono font-bold text-white shadow',
                 compact ? 'px-1 py-0.5 text-[8px]' : 'px-1.5 py-0.5 text-[10px]',
                 labelInside ? 'top-1' : compact ? '-top-4' : '-top-5',
-                box.missedByYolo ? 'bg-amber-500' : 'bg-emerald-600',
+                isYolo
+                  ? 'bg-[#043FA5]'
+                  : box.missedByYolo
+                    ? 'bg-amber-500'
+                    : 'bg-emerald-600',
               )}
             >
               {labelText}
@@ -115,6 +119,8 @@ export default function PhotoLightboxModal({
 
   const canOpenOriginal = isSafePhotoHref(url);
   const hasGeminiBoxes = detectedBoxes.length > 0;
+  const isYoloOnlyOverlay =
+    hasGeminiBoxes && detectedBoxes.every((b) => b.source === 'yolo');
 
   if (typeof document === 'undefined') return null;
 
@@ -150,7 +156,9 @@ export default function PhotoLightboxModal({
                 ) : (
                   <EyeOff className="h-3.5 w-3.5" />
                 )}
-                <span>Gemini ({detectedBoxes.length})</span>
+                <span>
+                  {isYoloOnlyOverlay ? 'YOLO' : 'Gemini'} ({detectedBoxes.length})
+                </span>
               </button>
             )}
             {canOpenOriginal && (

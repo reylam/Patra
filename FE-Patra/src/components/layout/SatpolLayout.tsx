@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -21,6 +21,7 @@ import { PatraWordmark } from '@/components/ui/PatraLogo';
 import { useToast } from '@/components/ui/Toast';
 import WalkthroughTriggerButton from '@/components/walkthrough/WalkthroughTriggerButton';
 import { formatHeaderClock, REPORT_STATUS_META } from '@/lib/formatters';
+import { useMobileMenuLock } from '@/lib/useMobileMenuLock';
 import { cn } from '@/lib/utils';
 
 // LOCKED DECISION: Satpol PP hanya memiliki 3 Menu Inti
@@ -276,6 +277,9 @@ export default function SatpolLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [clockText, setClockText] = useState(() => formatHeaderClock());
 
+  const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), []);
+  useMobileMenuLock(mobileMenuOpen, closeMobileMenu);
+
   useEffect(() => {
     const id = window.setInterval(() => setClockText(formatHeaderClock()), 30_000);
     return () => window.clearInterval(id);
@@ -482,8 +486,9 @@ export default function SatpolLayout() {
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-[900] lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px]"
-            onClick={() => setMobileMenuOpen(false)}
+            aria-hidden="true"
+            className="fixed inset-0 touch-none overscroll-none bg-slate-950/80 backdrop-blur-[3px]"
+            onClick={closeMobileMenu}
           />
           <div className="fixed inset-y-0 left-0 w-72 bg-white shadow-2xl">
             <button

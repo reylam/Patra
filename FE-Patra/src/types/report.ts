@@ -39,6 +39,17 @@ export interface AiDetectedBoxDto {
   y2: number;
   label: string;
   missedByYolo: boolean;
+  source?: 'gemini' | 'yolo';
+  confidence?: number;
+}
+
+export interface PublicYoloBoxInput {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  confidence?: number;
+  label?: string;
 }
 
 export interface AiVerificationSummaryDto {

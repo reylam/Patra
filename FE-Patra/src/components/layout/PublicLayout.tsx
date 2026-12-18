@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { ArrowRight, LogIn, Menu, X } from 'lucide-react';
 import { PatraMark, PatraWordmark } from '@/components/ui/PatraLogo';
 import { useWalkthrough } from '@/components/walkthrough/WalkthroughContext';
 import WalkthroughTriggerButton from '@/components/walkthrough/WalkthroughTriggerButton';
 import { useAuth } from '@/context/AuthContext';
+import { useMobileMenuLock } from '@/lib/useMobileMenuLock';
 import { cn } from '@/lib/utils';
 
 const PUBLIC_NAV_ITEMS = [
@@ -33,6 +34,9 @@ export default function PublicLayout() {
     if (isTourOpen) setMobileOpen(false);
   }, [isTourOpen]);
 
+  const closeMobileMenu = useCallback(() => setMobileOpen(false), []);
+  useMobileMenuLock(mobileOpen, closeMobileMenu);
+
   // Tutup menu mobile dan atur posisi gulir saat pindah halaman publik
   useEffect(() => {
     setMobileOpen(false);
@@ -51,7 +55,7 @@ export default function PublicLayout() {
   return (
     <div className="flex min-h-screen flex-col bg-white text-slate-900">
       {/* Sticky Civic Navigation Bar (Sesuai Mockup Public Beranda Desktop & Mobile) */}
-      <header className="sticky top-0 z-40 border-b border-slate-100 bg-white/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-[920] border-b border-slate-100 bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
           {/* Kiri: Hamburger Mobile + Logo PATRA */}
           <div className="flex items-center gap-2.5">
@@ -149,11 +153,19 @@ export default function PublicLayout() {
           </div>
         </div>
 
-        {/* Mobile Navigation Drawer */}
-        {mobileOpen && (
+      </header>
+
+      {/* Mobile Navigation Overlay (di luar header agar tidak mendorong konten + backdrop gelap non-touchable) */}
+      {mobileOpen && (
+        <>
+          <div
+            aria-hidden="true"
+            onClick={closeMobileMenu}
+            className="fixed inset-0 top-16 z-[900] touch-none overscroll-none bg-slate-950/80 backdrop-blur-[3px] md:hidden"
+          />
           <nav
             aria-label="Navigasi Mobile Portal Publik"
-            className="border-t border-slate-100 bg-white px-4 py-3 shadow-md md:hidden"
+            className="fixed inset-x-0 top-16 z-[910] max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-slate-100 bg-white px-4 py-3 shadow-2xl md:hidden"
           >
             <div className="flex flex-col gap-1">
               {PUBLIC_NAV_ITEMS.map((item) => (
@@ -198,11 +210,14 @@ export default function PublicLayout() {
               </div>
             </div>
           </nav>
-        )}
-      </header>
+        </>
+      )}
 
       {/* Active Public Page */}
-      <div key={location.pathname} className="animate-patra-page flex-1">
+      <div
+        key={location.pathname}
+        className={`animate-patra-page flex-1${isMapPage ? ' relative z-0 isolate' : ''}`}
+      >
         <Outlet />
       </div>
 

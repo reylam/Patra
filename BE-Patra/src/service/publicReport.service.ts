@@ -490,6 +490,9 @@ export function createPublicReportService(deps: PublicReportServiceDeps = {}) {
             capturedAt: capturedDate.toISOString(),
             outsidePrimaryRadius: isOutsidePrimaryRadius,
             distanceToRegionKm,
+            ...(payload.yoloBoxes && payload.yoloBoxes.length > 0
+              ? { yoloBoxes: payload.yoloBoxes }
+              : {}),
             ...(aiVerification.status !== 'SKIPPED' ? { aiVerification } : {}),
           },
         },

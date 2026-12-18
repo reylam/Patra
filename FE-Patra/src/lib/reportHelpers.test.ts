@@ -8,6 +8,7 @@ import {
   computeDurationDisplay,
   computePklResponseSummary,
   computeReportCounts,
+  extractLatestGeminiBoxes,
   validateRelocationAllocationSelection,
 } from './reportHelpers.ts';
 
@@ -194,4 +195,60 @@ test('validateRelocationAllocationSelection memvalidasi batas kuota, over-alloca
 
   const emptySel = validateRelocationAllocationSelection(2, {}, sites);
   assert.ok(emptySel.error?.includes('Pilih minimal 1 Lokasi Binaan'));
+});
+
+test('extractLatestGeminiBoxes memprioritaskan box Gemini dan fallback ke yoloBoxes valid', () => {
+  const withGemini = extractLatestGeminiBoxes([
+    {
+      id: 'l1',
+      reportId: 'r1',
+      actorId: null,
+      actorRole: 'PUBLIC_CITIZEN',
+      actorName: 'Warga',
+      action: 'REPORT_CREATED',
+      fromStatus: null,
+      toStatus: 'NEED_ACTION',
+      note: null,
+      createdAt: '2026-12-18T00:00:00.000Z',
+      metadata: {
+        yoloBoxes: [{ x1: 0.1, y1: 0.2, x2: 0.4, y2: 0.5, confidence: 0.85 }],
+        aiVerification: {
+          status: 'VERIFIED_VALID',
+          detectedBoxes: [
+            { x1: 0.11, y1: 0.21, x2: 0.41, y2: 0.51, label: 'Gerobak PKL', missedByYolo: false },
+          ],
+        },
+      },
+    },
+  ]);
+  assert.equal(withGemini.length, 1);
+  assert.equal(withGemini[0]?.x1, 0.11);
+
+  const fallbackYolo = extractLatestGeminiBoxes([
+    {
+      id: 'l2',
+      reportId: 'r2',
+      actorId: null,
+      actorRole: 'PUBLIC_CITIZEN',
+      actorName: 'Warga',
+      action: 'REPORT_CREATED',
+      fromStatus: null,
+      toStatus: 'NEED_ACTION',
+      note: null,
+      createdAt: '2026-12-18T00:00:00.000Z',
+      metadata: {
+        yoloBoxes: [
+          { x1: 0.2, y1: 0.3, x2: 0.5, y2: 0.7, confidence: 0.89, label: 'Gerobak PKL' },
+          { x1: -0.2, y1: 0.1, x2: 0.3, y2: 0.4 }, // invalid koordinat harus dibuang
+        ],
+        aiVerification: { status: 'FALLBACK_UNVERIFIED', detectedBoxes: [] },
+      },
+    },
+  ]);
+  assert.equal(fallbackYolo.length, 1);
+  assert.equal(fallbackYolo[0]?.source, 'yolo');
+  assert.equal(fallbackYolo[0]?.confidence, 0.89);
+
+  assert.deepEqual(extractLatestGeminiBoxes(null), []);
+  assert.deepEqual(extractLatestGeminiBoxes([]), []);
 });

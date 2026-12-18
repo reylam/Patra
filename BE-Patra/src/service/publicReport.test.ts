@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import test from 'node:test';
 import type { AiVerificationSummaryDto, AuditAction, ReportStatus } from '../interface/index.js';
+import { publicReportSubmitSchema } from '../interface/index.js';
 import { AppError } from '../middlewares/errorHandler.js';
 import type {
   ActiveRelocationSiteRecord,
@@ -239,6 +240,7 @@ function createInMemoryPublicEnv(options?: {
   return {
     service,
     storedReports,
+    storedAudits,
     advanceSeconds(sec: number) {
       currentNow = new Date(currentNow.getTime() + sec * 1000);
     },
@@ -466,4 +468,55 @@ test('submitPublicReport menolak koordinat di luar wilayah layanan dan foto yang
     (err: unknown) => err instanceof AppError && err.code === 'NOT_A_PKL_VIOLATION',
   );
   assert.equal(envFp.storedReports.length, 0);
+});
+
+test('submitPublicReport menyimpan yoloBoxes ke AuditLog.metadata dan skema menolak koordinat invalid', async () => {
+  const { service, storedAudits } = createInMemoryPublicEnv({ aiStatus: 'FALLBACK_UNVERIFIED' });
+  const session = service.issueCaptureSession('127.0.0.1');
+
+  const parsedValid = publicReportSubmitSchema.safeParse({
+    captureToken: session.captureToken,
+    lat: -6.9896,
+    lng: 110.4228,
+    gpsAccuracyMeters: 15,
+    capturedAt: '2026-12-14T13:59:55.000Z',
+    detectedCount: 1,
+    maxConfidence: 0.86,
+    yoloBoxes: [
+      { x1: 0.12, y1: 0.25, x2: 0.45, y2: 0.78, confidence: 0.86, label: 'Gerobak PKL' },
+    ],
+  });
+  assert.equal(parsedValid.success, true);
+
+  await service.submitPublicReport({
+    clientIp: '127.0.0.1',
+    file: fakeJpegFile('pkl-yolo-box'),
+    payload: parsedValid.data!,
+  });
+
+  const savedBoxes = (storedAudits[0]?.log.metadata as { yoloBoxes?: unknown[] } | null)?.yoloBoxes;
+  assert.equal(Array.isArray(savedBoxes), true);
+  assert.equal(savedBoxes?.length, 1);
+
+  // Edge case 1: koordinat di luar 0..1 ditolak skema
+  const outOfRange = publicReportSubmitSchema.safeParse({
+    captureToken: session.captureToken,
+    lat: -6.9896,
+    lng: 110.4228,
+    gpsAccuracyMeters: 15,
+    capturedAt: '2026-12-14T13:59:55.000Z',
+    yoloBoxes: [{ x1: -0.1, y1: 0.2, x2: 1.2, y2: 0.8 }],
+  });
+  assert.equal(outOfRange.success, false);
+
+  // Edge case 2: lebih dari 20 box ditolak skema
+  const tooMany = publicReportSubmitSchema.safeParse({
+    captureToken: session.captureToken,
+    lat: -6.9896,
+    lng: 110.4228,
+    gpsAccuracyMeters: 15,
+    capturedAt: '2026-12-14T13:59:55.000Z',
+    yoloBoxes: Array.from({ length: 21 }, () => ({ x1: 0.1, y1: 0.1, x2: 0.2, y2: 0.2 })),
+  });
+  assert.equal(tooMany.success, false);
 });

@@ -1,6 +1,10 @@
 import type {
+  AiDetectedBoxDto,
+  AiVerificationSummaryDto,
+  AuditLogDto,
   EnforcementActionType,
   NearestRelocationSiteDto,
+  PublicYoloBoxInput,
   RelocationAllocationInput,
   ReportStatus,
   ViolationReportDto,
@@ -316,4 +320,69 @@ export function validateRelocationAllocationSelection(
     totalAvailableCapacity,
     error: null,
   };
+}
+
+function isValidBoxCoord(b: PublicYoloBoxInput): boolean {
+  return (
+    Number.isFinite(b.x1) &&
+    Number.isFinite(b.y1) &&
+    Number.isFinite(b.x2) &&
+    Number.isFinite(b.y2) &&
+    b.x1 >= 0 &&
+    b.y1 >= 0 &&
+    b.x2 <= 1 &&
+    b.y2 <= 1 &&
+    b.x2 > b.x1 &&
+    b.y2 > b.y1
+  );
+}
+
+/**
+ * Mengekstrak daftar bounding box terbaru dari auditLogs: memprioritaskan hasil Gemini Layer 2,
+ * lalu fallback ke bbox YOLO browser (`metadata.yoloBoxes`) jika Gemini tidak mengembalikan box.
+ */
+export function extractLatestGeminiBoxes(
+  auditLogs?: AuditLogDto[] | null,
+): AiDetectedBoxDto[] {
+  if (!auditLogs || auditLogs.length === 0) return [];
+  const reversed = [...auditLogs].reverse();
+
+  const latestAi = reversed
+    .map(
+      (l) =>
+        (l.metadata as { aiVerification?: AiVerificationSummaryDto } | null)
+          ?.aiVerification,
+    )
+    .find((v) => v?.detectedBoxes && v.detectedBoxes.length > 0);
+  if (latestAi?.detectedBoxes && latestAi.detectedBoxes.length > 0) {
+    return latestAi.detectedBoxes;
+  }
+
+  for (const log of reversed) {
+    const rawYolo = (log.metadata as { yoloBoxes?: unknown } | null)?.yoloBoxes;
+    if (!Array.isArray(rawYolo) || rawYolo.length === 0) continue;
+    const validYolo = rawYolo
+      .filter(
+        (item): item is PublicYoloBoxInput =>
+          Boolean(item && typeof item === 'object') &&
+          isValidBoxCoord(item as PublicYoloBoxInput),
+      )
+      .map(
+        (b): AiDetectedBoxDto => ({
+          x1: b.x1,
+          y1: b.y1,
+          x2: b.x2,
+          y2: b.y2,
+          label: b.label?.trim() || 'Gerobak PKL',
+          missedByYolo: false,
+          source: 'yolo',
+          ...(typeof b.confidence === 'number' && Number.isFinite(b.confidence)
+            ? { confidence: b.confidence }
+            : {}),
+        }),
+      );
+    if (validYolo.length > 0) return validYolo;
+  }
+
+  return [];
 }

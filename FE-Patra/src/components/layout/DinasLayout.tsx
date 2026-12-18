@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -21,6 +21,7 @@ import WalkthroughTriggerButton from '@/components/walkthrough/WalkthroughTrigge
 import { useWalkthrough } from '@/components/walkthrough/WalkthroughContext';
 import { REPORT_STATUS_META } from '@/lib/formatters';
 import { formatWibHeaderClock } from '@/lib/dinasUiHelpers';
+import { useMobileMenuLock } from '@/lib/useMobileMenuLock';
 import { cn } from '@/lib/utils';
 
 // LOCKED DECISION: Portal Dinas UMKM hanya memiliki 3 Menu Inti
@@ -233,6 +234,9 @@ export default function DinasLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [modalType, setModalType] = useState<'help' | null>(null);
 
+  const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), []);
+  useMobileMenuLock(mobileMenuOpen, closeMobileMenu);
+
   const pendingBadgeQuery = usePendingValidationQuery();
   const pendingCount = pendingBadgeQuery.data?.pagination.totalItems ?? 0;
 
@@ -386,8 +390,9 @@ export default function DinasLayout() {
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-[900] lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px]"
-            onClick={() => setMobileMenuOpen(false)}
+            aria-hidden="true"
+            className="fixed inset-0 touch-none overscroll-none bg-slate-950/80 backdrop-blur-[3px]"
+            onClick={closeMobileMenu}
           />
           <div className="fixed inset-y-0 left-0 w-72 bg-white shadow-2xl">
             <button

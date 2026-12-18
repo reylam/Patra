@@ -46,3 +46,16 @@ test('parsePublicYoloOutput mengabaikan skor rendah dan input tensor kosong/tida
     0,
   );
 });
+
+test('parsePublicYoloOutput menolak kotak raksasa detect-everything (area > 60% / sisi > 85%) seperti FP selfie close-up', () => {
+  // Simulasi FP wajah close-up mengisi 64% area (0.80 x 0.80) atau lebar 88% frame
+  const giantBoxes = buildRawSingleClass([
+    { cx: 320, cy: 320, bw: 512, bh: 512, score: 0.82 }, // area 64% > 60%
+    { cx: 320, cy: 320, bw: 563, bh: 320, score: 0.85 }, // width 88% > 85%
+    { cx: 300, cy: 340, bw: 320, bh: 320, score: 0.78 }, // gerobak eye-level valid: 25% area
+  ]);
+
+  const dets = parsePublicYoloOutput(giantBoxes, [1, 5, 3], 640, 640, 1, 0, 0);
+  assert.equal(dets.length, 1);
+  assert.equal(dets[0]?.confidence, 0.78);
+});

@@ -150,6 +150,68 @@ function stampCameraWatermark(
   });
 }
 
+// Bakar bbox YOLO biru ke JPEG upload saat submit agar laporan warga konsisten dengan CCTV di dashboard Satpol PP & Gemini Layer 2
+async function burnYoloBoxesOntoBlob(
+  sourceBlob: Blob,
+  detections: RawDetection[],
+): Promise<Blob> {
+  if (detections.length === 0) return sourceBlob;
+
+  const objectUrl = URL.createObjectURL(sourceBlob);
+  try {
+    const img = await loadImageElementFromUrl(objectUrl);
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    if (!w || !h) return sourceBlob;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return sourceBlob;
+
+    ctx.drawImage(img, 0, 0, w, h);
+
+    const strokeW = Math.max(2.5, Math.min(w, h) * 0.004);
+    const fontSize = Math.max(13, Math.round(Math.min(w, h) * 0.022));
+    const padX = Math.round(fontSize * 0.55);
+    const badgeH = Math.round(fontSize * 1.55);
+
+    for (const det of detections) {
+      const x = det.bboxNorm.x1 * w;
+      const y = det.bboxNorm.y1 * h;
+      const bw = (det.bboxNorm.x2 - det.bboxNorm.x1) * w;
+      const bh = (det.bboxNorm.y2 - det.bboxNorm.y1) * h;
+
+      ctx.save();
+      ctx.strokeStyle = '#38BDF8';
+      ctx.lineWidth = strokeW;
+      ctx.strokeRect(x, y, bw, bh);
+
+      const label = `Gerobak PKL ${Math.round(det.confidence * 100)}%`;
+      ctx.font = `700 ${fontSize}px "Plus Jakarta Sans", system-ui, sans-serif`;
+      const badgeW = Math.min(w, Math.ceil(ctx.measureText(label).width) + padX * 2);
+      const badgeX = Math.min(Math.max(0, x), Math.max(0, w - badgeW));
+      const badgeY = y - badgeH >= 0 ? y - badgeH : Math.max(0, y);
+
+      ctx.fillStyle = '#043FA5';
+      ctx.fillRect(badgeX, badgeY, badgeW, badgeH);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, badgeX + padX, badgeY + badgeH / 2 + 0.5, badgeW - padX * 2);
+      ctx.restore();
+    }
+
+    return await new Promise((resolve) => {
+      canvas.toBlob((out) => resolve(out ?? sourceBlob), 'image/jpeg', 0.9);
+    });
+  } catch {
+    return sourceBlob;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 export default function PublicReportPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab: ReportTab =
@@ -461,12 +523,13 @@ export default function PublicReportPage() {
 
     setSubmitting(true);
     try {
+      const uploadBlob = await burnYoloBoxesOntoBlob(draft.blob, draft.detections);
       const maxConf = draft.detections.reduce(
         (max, d) => Math.max(max, d.confidence),
         0,
       );
       const res = await publicApi.submitPublicReport({
-        photoBlob: draft.blob,
+        photoBlob: uploadBlob,
         captureToken: captureSession.captureToken,
         lat: draft.location.lat,
         lng: draft.location.lon,
@@ -474,6 +537,14 @@ export default function PublicReportPage() {
         capturedAt: draft.capturedAtIso,
         detectedCount: Math.max(1, draft.detections.length),
         maxConfidence: maxConf,
+        yoloBoxes: draft.detections.map((d) => ({
+          x1: d.bboxNorm.x1,
+          y1: d.bboxNorm.y1,
+          x2: d.bboxNorm.x2,
+          y2: d.bboxNorm.y2,
+          confidence: d.confidence,
+          label: 'Gerobak PKL',
+        })),
         reporterNotes,
         reporterName,
         reporterContact,

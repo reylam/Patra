@@ -94,6 +94,17 @@ export interface PublicAuditFeedItemDto {
 
 export type PublicLocationTrustLevel = 'HIGH' | 'MEDIUM' | 'LOW';
 
+export const publicYoloBoxSchema = z.object({
+  x1: z.number().finite().min(0).max(1),
+  y1: z.number().finite().min(0).max(1),
+  x2: z.number().finite().min(0).max(1),
+  y2: z.number().finite().min(0).max(1),
+  confidence: z.number().finite().min(0).max(1).optional(),
+  label: z.string().trim().max(48).optional(),
+});
+
+export type PublicYoloBoxInput = z.infer<typeof publicYoloBoxSchema>;
+
 export const publicReportSubmitSchema = z.object({
   captureToken: z
     .string()
@@ -120,6 +131,7 @@ export const publicReportSubmitSchema = z.object({
     .datetime({ offset: true, message: 'Waktu pengambilan foto harus format ISO-8601.' }),
   detectedCount: z.coerce.number().int().min(1).max(50).default(1),
   maxConfidence: z.coerce.number().min(0).max(1).default(0),
+  yoloBoxes: z.array(publicYoloBoxSchema).max(20).optional(),
   reporterNotes: z.string().trim().max(400).optional(),
   reporterName: z.string().trim().max(80).optional(),
   reporterContact: z.string().trim().max(30).optional(),
