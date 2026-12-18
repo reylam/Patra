@@ -12,8 +12,14 @@ import {
   PUBLIC_YOLO_IOU_NMS,
   parsePublicYoloOutput,
 } from './publicYoloParse';
+import {
+  parseModelSidecarMeta,
+  resolveModelFetchPlan,
+  type ModelSidecarMeta,
+} from './yoloModelCache';
 
 const PUBLIC_MODEL_URL = '/models/public-gerobak.onnx';
+const PUBLIC_MODEL_META_URL = '/models/public-gerobak.json';
 
 function resolveAssetUrl(rawUrl: string): string {
   if (typeof window === 'undefined' || !window.location?.href) return rawUrl;
@@ -53,8 +59,22 @@ function isInvalidOnnxBytes(bytes: Uint8Array): boolean {
   return head.startsWith('<!doctype') || head.startsWith('<html') || head.startsWith('<');
 }
 
+async function fetchPublicModelSidecarMeta(): Promise<ModelSidecarMeta> {
+  try {
+    const res = await fetch(PUBLIC_MODEL_META_URL, { cache: 'no-cache' });
+    if (!res.ok || (res.headers.get('content-type') ?? '').includes('text/html')) {
+      return { dims: null, version: null };
+    }
+    return parseModelSidecarMeta(await res.json());
+  } catch {
+    return { dims: null, version: null };
+  }
+}
+
 async function createPublicSession(): Promise<LoadedPublicSession> {
-  const res = await fetch(PUBLIC_MODEL_URL, { cache: 'default' });
+  const sidecarMeta = await fetchPublicModelSidecarMeta();
+  const modelPlan = resolveModelFetchPlan(PUBLIC_MODEL_URL, sidecarMeta.version);
+  const res = await fetch(modelPlan.url, { cache: modelPlan.cache });
   if (!res.ok) {
     throw new Error(
       `Model deteksi warga tidak ditemukan (${PUBLIC_MODEL_URL}, HTTP ${res.status}).`,

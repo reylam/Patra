@@ -1,0 +1,19 @@
+{
+  "version": "1fad9f2225b8",
+  "input": {
+    "height": 640,
+    "width": 640
+  },
+  "format": "raw",
+  "output_shape": [
+    1,
+    5,
+    8400
+  ],
+  "classes": [
+    "gerobak"
+  ],
+  "target_class_id": 0,
+  "letterbox_pad_value": 114,
+  "source_weights": "best.pt"
+}
