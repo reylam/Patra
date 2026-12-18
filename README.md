@@ -6,7 +6,7 @@ Demo: https://portal-patra.vercel.app/
 
 ## Cara kerjanya
 
-CCTV publik dipantau model YOLO yang jalan langsung di browser (dan di worker CPU untuk pemantauan terus-menerus). Warga juga bisa melapor lewat `/lapor` menggunakan kamera aktif dan GPS real-time, lalu melacak progresnya dengan kode tiket. Setiap deteksi diverifikasi lapis kedua oleh Gemini Vision untuk menyaring false positive. Di lapangan, Satpol PP mencatat respons pedagang (pindah mandiri, bersedia relokasi, atau penindakan) dan mengunggah bukti sesudah. Dinas UMKM memvalidasi perbandingan before-after lalu menetapkan slot di lokasi binaan yang masih muat. Masyarakat hanya melihat status, peta, dan data agregat tanpa foto mentah maupun data pribadi.
+CCTV publik dipantau model YOLO yang jalan langsung di browser. Warga juga bisa melapor lewat `/lapor` menggunakan kamera aktif dan GPS real-time, lalu melacak progresnya dengan kode tiket. Setiap deteksi diverifikasi lapis kedua oleh Gemini Vision untuk menyaring false positive. Di lapangan, Satpol PP mencatat respons pedagang (pindah mandiri, bersedia relokasi, atau penindakan) dan mengunggah bukti sesudah. Dinas UMKM memvalidasi perbandingan before-after lalu menetapkan slot di lokasi binaan yang masih muat. Masyarakat hanya melihat status, peta, dan data agregat tanpa foto mentah maupun data pribadi.
 
 Ada tiga portal: publik, Satpol PP, dan Dinas UMKM. Akun petugas dibatasi ke kota masing-masing, dan akun Satpol PP dibatasi ke kecamatan timnya.
 
@@ -15,8 +15,6 @@ Ada tiga portal: publik, Satpol PP, dan Dinas UMKM. Akun petugas dibatasi ke kot
 - `FE-Patra`: frontend (React, Vite, Tailwind, Leaflet, ONNX Runtime Web) beserta model produksi di `public/models/` (`best.onnx` untuk CCTV high-angle dan `public-gerobak.onnx` untuk laporan warga)
 - `BE-Patra`: backend (Express, Prisma, Supabase), termasuk verifikasi lapis kedua dengan Gemini Vision
 - `AI-Patra`: skrip pelatihan, evaluasi, dan ekspor YOLO, bobot produksi (`model/best.{pt,onnx,json}`), serta katalog CCTV publik (`cctv_catalog/`). Dataset gambar mentah tidak disertakan di repo agar ukuran tetap ringkas.
-- `HF-Worker`: worker pemantau 24 jam untuk Hugging Face Spaces
-- `CCTV-Harvester`: skrip pengumpul frame dan pelabelan otomatis untuk dataset
 
 ## Menjalankan di lokal
 
@@ -61,4 +59,4 @@ Seed saat ini berisi 28 wilayah, 1.098 kamera CCTV publik (tanpa kamera tol), da
 
 ## Deploy
 
-Dua project Vercel dari repo yang sama (root `BE-Patra` dan `FE-Patra`), plus worker di Hugging Face Spaces (langkah worker ada di `HF-Worker/README.md`).
+Dua project Vercel dari repo yang sama (root `BE-Patra` dan `FE-Patra`).
