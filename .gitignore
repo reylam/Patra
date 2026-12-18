@@ -48,7 +48,4 @@ AI-Patra/curation/backup_labels_*/
 AI-Patra/model/m*.onnx
 AI-Patra/model/m*.json
 AI-Patra/model/*_backup/
-docs/*.mp4
-docs/*.mp3
-docs/*.MP3
-docs/clip/
+docs/

@@ -17,7 +17,6 @@ Ada tiga portal: publik, Satpol PP, dan Dinas UMKM. Akun petugas dibatasi ke kot
 - `AI-Patra`: skrip pelatihan, evaluasi, dan ekspor YOLO, bobot produksi (`model/best.{pt,onnx,json}`), serta katalog CCTV publik (`cctv_catalog/`). Dataset gambar mentah tidak disertakan di repo agar ukuran tetap ringkas.
 - `HF-Worker`: worker pemantau 24 jam untuk Hugging Face Spaces
 - `CCTV-Harvester`: skrip pengumpul frame dan pelabelan otomatis untuk dataset
-- `docs`: dokumen perancangan. Kontrak data (skema DB, API, format JSON CCTV) ada di `.agent/rules/data_contract.md`.
 
 ## Menjalankan di lokal
 
@@ -62,8 +61,4 @@ Seed saat ini berisi 28 wilayah, 1.098 kamera CCTV publik (tanpa kamera tol), da
 
 ## Deploy
 
-Dua project Vercel dari repo yang sama (root `BE-Patra` dan `FE-Patra`), plus worker di Hugging Face Spaces. Langkahnya ada di `docs/vercel-deploy.md` dan `HF-Worker/README.md`.
-
-## Dokumen lain
-
-`docs/requirement.md` (kebutuhan produk), `docs/document.md` (arsitektur), `docs/system_flow_redesign.md` (alur tim kecamatan, kapasitas, dan relokasi), `docs/task.md` (roadmap), dan `docs/pages/` (mockup halaman).
+Dua project Vercel dari repo yang sama (root `BE-Patra` dan `FE-Patra`), plus worker di Hugging Face Spaces (langkah worker ada di `HF-Worker/README.md`).
