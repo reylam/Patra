@@ -1,0 +1,37 @@
+action,id,split,stem,label_line,reason
+DELETE_FP,NG152,test,Kabupaten_Indr_idmy_77_YOGYA_-_DPRD_20261217_215957,0 0.033019 0.540073 0.066039 0.181568,"Papan menu / standing banner di trotoar sebelah sepeda, bukan gerobak"
+DELETE_FP,NG153,test,Kota_Banjarmas_kal_banjarmasin_91ad6bf1ef_20261217_215016,0 0.218223 0.319913 0.081364 0.113707,"Meja/rak kayu berkaki di bawah kanopi ruko, tidak tampak roda gerobak"
+DELETE_FP,NG004,train,Kabupaten_Cian_cian_017_ATCS_Cianjur_SP_3_Pasar_Be_20261217_215812,0 0.068000 0.184000 0.082000 0.108000,"Objek sangat buram/ketutup teks, tampak seperti payung pelangi + orang/barang, tidak jelas gerobak"
+DELETE_FP,NG013,train,Kabupaten_Indr_idmy_75_KARANGTURI_-_YOS_SUDARSO_20261217_215953,0 0.375000 0.685000 0.100000 0.155000,"Meja/bak panci bakso di bawah terpal biru, roda tidak tampak jelas"
+DELETE_FP,NG016,train,Kabupaten_Indr_idmy_85_DISHUB_SUKRA_-_JBTN_SEWO_20261217_220011,0 0.068720 0.551144 0.137440 0.362196,"Pos Pantau permanen ('POS PANTAU') di pinggir jalan, bukan gerobak PKL"
+DELETE_FP,NG023,train,Kabupaten_Pase_kal_paser_fea6685171_20261217_220250,0 0.656200 0.540300 0.079200 0.160200,"Booth/kios hijau di bawah kanopi, tidak jelas gerobak beroda atau kios semi-permanen"
+DELETE_FP,NG024,train,Kabupaten_Taba_kal_tabalong_0552f096f3_20261217_220319,0 0.928556 0.402071 0.112911 0.142304,"Booth/gerobak kayu di depan ruko dengan kursi plastik, roda tidak tampak"
+DELETE_FP,NG032,train,Kota_Bekasi_bks_007_Jl_Jend_A_Yani_MPP_Kota_Beka_20261217_215533,0 0.208200 0.908300 0.091400 0.155600,"Sepeda/starling kopi kecil di dekat rambu, perlu konfirmasi masuk Gerobak atau bukan"
+DELETE_FP,NG035,train,Kota_Bekasi_bks_014_Jl_RA_Kartini_Depan_Ngopibah_20261217_215638,0 0.721078 0.227218 0.062634 0.125826,"Tampak seperti pintu/etalase toko ruko permanen yang sangat terang, bukan gerobak"
+DELETE_FP,NG048,train,Kota_Bogor_bgr_197_CCTV_PUTERAN_ARAH_BONDES_20261217_213303,0 0.851147 0.607664 0.215540 0.255819,"Spanduk/tenda warung 'NASI GORENG' dengan kursi di bawahnya, gerobak tidak terlihat jelas"
+DELETE_FP,NG049,train,Kota_Bogor_bgr_206_CCTV_ARAH_LAWANG_SURYA_K_20261217_213442,0 0.972122 0.542447 0.055756 0.215700,"Kendaraan/angkot hijau melintas di jalan (motion blur), bukan gerobak"
+DELETE_FP,NG061,train,Kota_Jakarta_P_jkt_026_JKP_SATPOL_PP_SIMPANG_JL_MH_20261217_220045,0 0.211444 0.237289 0.067657 0.107727,Sepeda motor membawa kotak/rak dagangan di tepi jalan dekat traffic cone
+DELETE_FP,NG064,train,Kota_Mataram_mtr_003_Simpang_3_Turide_20261217_215040,0 0.276500 0.224000 0.038000 0.084000,"Kotak panel / utilitas putih kecil di trotoar, bukan gerobak"
+DELETE_FP,NG062,train,Kota_Mataram_mtr_003_Simpang_3_Turide_20261217_215040,0 0.326920 0.186595 0.060021 0.106289,Kios/box metal hijau tertutup di sudut trotoar sebelah kotak panel putih (NG064)
+DELETE_FP,NG063,train,Kota_Mataram_mtr_003_Simpang_3_Turide_20261217_215040,0 0.634046 0.190063 0.084639 0.125188,"Lapak/rak tertutup di dekat tiang, kurang jelas badan gerobaknya"
+DELETE_FP,NG065,train,Kota_Mataram_mtr_003_Simpang_3_Turide_20261217_215040,0 0.535000 0.206000 0.095000 0.125000,"Lapak gelap tertutup terpal biru di bawah atap, tidak jelas gerobak"
+DELETE_FP,NG067,train,Kota_Palembang_pale_010_Palembang_CCTV_-_CCTV_Kamba_20261217_215740,0 0.830000 0.352000 0.065000 0.120000,Meja + kursi + payung pelangi lapak tanpa gerobak (sesuai standar cab8114)
+DELETE_FP,NG068,train,Kota_Pekalonga_pkl_023_ATCS_Simpang_Grogolan_Timur_20261217_214612,0 0.831278 0.413175 0.078150 0.159247,"Bangunan pos polisi / gardu beton permanen bergrafiti, bukan gerobak"
+DELETE_FP,NG071,train,Kota_Samarinda_kal_samarinda_4cf31bfc20_20261217_214733,0 0.659474 0.302216 0.048987 0.094693,Meja/rak kayu panjang di bahu rumput tanpa roda/badan gerobak
+DELETE_FP,NG072,train,Kota_Samarinda_kal_samarinda_4cf31bfc20_20261217_214733,0 0.786998 0.424913 0.101498 0.106217,Meja kayu kosong + meja berlapis spanduk di bahu jalan tanpa gerobak
+DELETE_FP,NG082,train,Kota_Samarinda_kal_samarinda_81773b95ca_20261217_214808,0 0.580432 0.261725 0.043019 0.081533,Meja hijau + kursi di bawah spanduk tanpa roda/badan gerobak jelas
+DELETE_FP,NG084,train,Kota_Samarinda_kal_samarinda_9152631dc0_20261217_214817,0 0.843644 0.399778 0.053184 0.154554,"Objek tertutup terpal biru penuh di pinggir jalan, tidak jelas apakah gerobak"
+DELETE_FP,NG097,train,Kota_Serang_srg_56_CCTV_Jembatan_Bogeg_1_20261217_220548,0 0.451601 0.808006 0.160992 0.364099,"Sepeda motor parkir bawa rak kopi sachet (motor starling, bukan gerobak dorong)"
+DELETE_FP,NG098,train,Kota_Serang_srg_56_CCTV_Jembatan_Bogeg_1_20261217_220548,0 0.184000 0.452000 0.072000 0.155000,"Sepeda motor parkir bawa rak kopi sachet (motor starling, bukan gerobak dorong)"
+DELETE_FP,NG099,train,Kota_Serang_srg_56_CCTV_Jembatan_Bogeg_1_20261217_220548,0 0.138000 0.362000 0.046000 0.115000,"Sepeda motor parkir bawa rak kopi sachet (motor starling, bukan gerobak dorong)"
+DELETE_FP,NG100,train,Kota_Serang_srg_56_CCTV_Jembatan_Bogeg_1_20261217_220548,0 0.106000 0.305000 0.056000 0.105000,"Sepeda motor parkir bawa rak kopi sachet (motor starling, bukan gerobak dorong)"
+DELETE_FP,NG101,train,Kota_Serang_srg_57_CCTV_Jembatan_Bogeg_2_20261217_220556,0 0.795129 0.474242 0.087029 0.145022,Sepeda motor parkir bawa rak kopi sachet di bawah payung (motor starling)
+DELETE_FP,NG105,valid,Kabupaten_Bala_kal_balangan_3a90dbcbad_20261217_220135,0 0.757607 0.484812 0.030936 0.071241,"Spanduk/terpal kuning-biru di pinggir jalan, buram dan tidak jelas gerobak"
+DELETE_FP,NG113,valid,Kabupaten_Indr_idmy_73_PEREMPATAN_KARTINI_20261217_215944,0 0.574648 0.203855 0.055162 0.105091,Lapak ember bunga di bawah payung biru tanpa gerobak (ngampar/payung)
+DELETE_FP,NG114,valid,Kabupaten_Indr_idmy_73_PEREMPATAN_KARTINI_20261217_215944,0 0.492100 0.218500 0.070700 0.100300,Lapak ember bunga di bawah payung biru tanpa gerobak (ngampar/payung)
+DELETE_FP,NG131,valid,Kota_Bogor_bgr_232_CCTV_SIMPANG_DUREN_RAYA_20261217_214103,0 0.784824 0.142846 0.038634 0.068558,"Spanduk warung 'GUDEG AYAM' + motor parkir di depan, gerobak tidak tampak jelas"
+DELETE_FP,NG137,valid,Kota_Bogor_bgr_235_CCTV_TERMINAL_PINTU_KELU_20261217_214211,0 0.216700 0.656500 0.319800 0.427800,Tenda/payung spanduk 'SOTO KAKI & SATE KAMBING' (spot ini sudah dihapus di audit cab8114)
+DELETE_FP,NG139,valid,Kota_Bukitting_bkt_041_Simpang_Parak_Kopi_Bawah_D1_20261217_215732,0 0.701452 0.342703 0.100825 0.302385,"Box/kios putih vertikal di belakang pagar besi, kurang jelas gerobak atau utilitas/kios tutup"
+ADD_FN,MNFN003,train,Kabupaten_Indr_idmy_87_DISHUB_-_POS_KARANGAMPEL_20261217_220014,0 0.692000 0.545000 0.045000 0.110000,Gerobak/becak ke-3 di atas MNFN002 dekat tiang lampu belum diberi box
+ADD_FN,MNFN005,train,Kota_Bogor_bgr_167_CCTV_SIMPANG_PAHLAWAN_2_20261217_214416,0 0.565000 0.480000 0.060000 0.090000,"Lapak/gerobak gelap beratap miring di trotoar kanan (gt0=0), perlu konfirmasi"
+ADD_FN,MNFN004,test,Kabupaten_Indr_idmy_74_BUNDARAN_KARANGTURI_20261217_215948,0 0.684000 0.268000 0.056000 0.098000,Gerobak putih beroda ke-6 di antara 2 gerobak kanan belum diberi box

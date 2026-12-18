@@ -350,6 +350,11 @@ def perform_split(dataset_dir: Path) -> None:
         converted_files += 1
 
     write_data_yaml(dataset_dir)
+    # Sinkronkan folder previews/ agar selalu 1-to-1 dengan images/ setelah re-split
+    from render_dataset_previews import render_split
+
+    for sp in SPLITS:
+        render_split(dataset_dir, sp)
     print(f"[OK] Selesai normalisasi {converted_files} label ke 5-kolom YOLO bbox & pindah {moved} gambar.")
 
 

@@ -22,7 +22,7 @@ sys.path.insert(0, str(REPO_ROOT / "CCTV-Harvester"))
 
 from config import CLASS_COLORS_BGR, PKL_CLASS_ID, YOLO_CLASS_NAMES  # noqa: E402
 
-IMG_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
+IMG_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 SPLITS = ("train", "valid", "test")
 
 
